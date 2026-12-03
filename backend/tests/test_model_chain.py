@@ -196,3 +196,26 @@ def test_concurrent_rejections_step_down_only_once():
 
     assert asyncio.run(both()) == ["ok", "ok"]
     assert model.thinking_level == "low"  # not skipped past "low" to the default
+
+
+class BadKey(Exception):
+    code = 400
+
+
+class NoSuchModel(Exception):
+    code = 404
+
+
+def test_config_hint_names_the_likely_setting():
+    assert "GOOGLE_API_KEY" in llm._config_hint(BadKey("400 API key not valid. reason: API_KEY_INVALID"))
+    assert "GEMINI_MODEL" in llm._config_hint(NoSuchModel("404 models/gemini-x is not found"))
+    assert "traceback" in llm._config_hint(ValueError("something else"))
+
+
+def test_setup_errors_are_logged_and_not_retried(chain, caplog):
+    behaviour, requests = chain
+    behaviour["a"] = [BadKey("400 API key not valid. reason: API_KEY_INVALID")]
+    with caplog.at_level("ERROR", logger="nth_opinion.llm"), pytest.raises(BadKey):
+        asyncio.run(llm.invoke([], temperature=0, model="a"))
+    assert requests == ["a"]
+    assert "Check GOOGLE_API_KEY" in caplog.text
