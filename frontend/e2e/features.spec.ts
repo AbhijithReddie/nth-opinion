@@ -258,8 +258,9 @@ test("call and chat share a draft and release a camera that resolves after exit"
   await page.addInitScript(() => {
     let resolveCamera: (stream: unknown) => void;
     let closed = false;
-    Object.defineProperty(navigator.mediaDevices, "getUserMedia", {
-      value: () => new Promise((resolve) => { resolveCamera = resolve; }),
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia: () => new Promise((resolve) => { resolveCamera = resolve; }) },
     });
     Object.assign(window, {
       qaResolveCamera: () => resolveCamera({ getTracks: () => [{ stop: () => { closed = true; } }] }),
