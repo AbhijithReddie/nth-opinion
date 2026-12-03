@@ -242,6 +242,16 @@ def _is_overloaded(exc: Exception) -> bool:
     return _is_quota(exc) or getattr(exc, "code", None) == 503
 
 
+def _config_hint(exc: Exception) -> str:
+    """A plain hint for errors that come from setup (API key, model name), not from load."""
+    text = str(exc)
+    if "API_KEY" in text or "API key" in text or getattr(exc, "code", None) in (401, 403):
+        return "Check GOOGLE_API_KEY: it may be invalid, deleted or restricted."
+    if getattr(exc, "code", None) == 404 or "not found" in text.lower():
+        return "Check GEMINI_MODEL / GEMINI_MODEL_CHAIN / DIRECTOR_MODEL: the model name may be wrong or retired."
+    return "See the traceback below for details."
+
+
 def _busy_error(exc: Exception) -> ModelBusyError:
     """The user-facing error for an overloaded model: quota exhausted, or just unavailable."""
     return ModelBusyError(QUOTA_MESSAGE, "quota_exhausted") if _is_quota(exc) else ModelBusyError()
@@ -302,6 +312,7 @@ async def invoke(
             raise  # a timeout: the next model would likely be just as slow
         except Exception as exc:
             if not _is_overloaded(exc):
+                logger.error("%s rejected the request (%s). %s", name, type(exc).__name__, _config_hint(exc))
                 raise
             last = exc
             if _is_quota(exc):
