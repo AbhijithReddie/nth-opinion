@@ -69,7 +69,7 @@ export function Arena() {
   const offerOnError = watchDemo && offersReplay(state.errorCode) ? watchDemo : undefined;
   const slowNotice = slowNoticeKind(slow, !!watchDemo);
   let notice = null;
-  if (earlyError && offerOnError) notice = <DemoNotice kind="offer" onWatch={offerOnError} />;
+  if (earlyError && offerOnError) notice = <DemoNotice kind="offer" message={earlyError} onWatch={offerOnError} />;
   else if (slowNotice) notice = <DemoNotice kind={slowNotice} onWatch={watchDemo} />;
 
   function newDebate() {
@@ -96,6 +96,7 @@ export function Arena() {
               clock={clock}
               finished={demo.state.phase === "done"}
               onExit={exitDemo}
+              example={recording?.source === "example"}
               className="sticky top-20 z-30 rounded-2xl border shadow-soft"
             />
             <div className="mt-8">

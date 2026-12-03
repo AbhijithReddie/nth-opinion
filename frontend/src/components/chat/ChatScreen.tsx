@@ -13,6 +13,7 @@ import type { RoomChatController } from "@/hooks/useRoomChat";
 import type { RoomSetup } from "@/lib/chatTypes";
 import { offersReplay } from "@/lib/replay";
 import type { SpeakRequest } from "@/lib/voice/player";
+import { voice } from "@/lib/voice/player";
 import { CloseIcon, RefreshIcon } from "../icons";
 import { DemoNotice, slowNoticeKind } from "../replay/DemoNotice";
 import { CaptionsBar } from "../voice/VoiceOutput";
@@ -26,7 +27,7 @@ import { SafetyBanner } from "./SafetyBanner";
 /**
  * The chat itself: header, support banner, messages, any error, and the composer.
  * Fills the screen below the navbar (64px + its 1px bottom border), so only the message list scrolls.
- * `initialDraft` pre-fills the composer, e.g. after "Try this example" on the setup screen.
+ * The live room owns the draft so it survives view changes and opening a demo.
  * `onWatchDemo` (rooms with a recording) offers the demo replay when the AI is slow or unavailable.
  * `replayBar` turns this into a replay: the controls replace the composer and the chat menu.
  * The header's Chat / Call switch shows the same conversation as a group video call
@@ -35,13 +36,15 @@ import { SafetyBanner } from "./SafetyBanner";
 export function ChatScreen({
   chat,
   setup,
-  initialDraft = "",
+  draft = "",
+  onDraftChange,
   onWatchDemo,
   replayBar,
 }: {
   chat: RoomChatController;
   setup: RoomSetup;
-  initialDraft?: string;
+  draft?: string;
+  onDraftChange?: (text: string) => void;
   onWatchDemo?: () => void;
   replayBar?: ReactNode;
 }) {
@@ -49,11 +52,14 @@ export function ChatScreen({
   // Rooms with modes get a button that switches to the next mode (Roast -> Toast -> Roast...).
   const modes = config.modes ?? [];
   const nextMode = modes.length > 1 ? modes[(modes.findIndex((m) => m.id === chat.mode) + 1) % modes.length] : undefined;
-  // Bumping `key` remounts the composer with new text (from "Try this example" in the empty chat).
-  const [draft, setDraft] = useState({ text: initialDraft, key: 0 });
+  const [composerKey, setComposerKey] = useState(0);
 
   function clearChat() {
-    if (window.confirm("Clear this chat? Your setup stays, the messages are deleted.")) chat.clearChat();
+    save.startNewConversation();
+    chat.clearChat();
+    voice.stop();
+    onDraftChange?.("");
+    setComposerKey((previous) => previous + 1);
   }
 
   const people = {
@@ -85,6 +91,10 @@ export function ChatScreen({
   // Chat or Call view of the same conversation.
   const [view, setView] = useState<"chat" | "call">("chat");
   const call = useCallSession();
+  function switchView(nextView: "chat" | "call") {
+    if (nextView === "chat" && call.joined) call.end();
+    setView(nextView);
+  }
   const inCall = view === "call";
   const scene = sceneFor(config.roomId);
   const everyone = [...setup.participants, ...(setup.guests ?? [])];
@@ -153,7 +163,7 @@ export function ChatScreen({
             onClearChat={replayBar ? undefined : clearChat}
             onWatchDemo={onWatchDemo}
             view={view}
-            onView={setView}
+            onView={switchView}
             save={save}
             callName={scene.name}
           />
@@ -163,6 +173,7 @@ export function ChatScreen({
           {inCall ? (
             call.joined ? (
               <CallView
+                key={composerKey}
                 chat={chat}
                 setup={setup}
                 persona={people.persona}
@@ -170,11 +181,10 @@ export function ChatScreen({
                 replay={!!replayBar}
                 camera={{ stream: call.camera, error: call.cameraError, onToggle: call.toggleCamera, onClearError: call.clearCameraError }}
                 extraControls={callControls}
-                onSwitchToChat={() => setView("chat")}
-                onEnd={() => {
-                  call.end();
-                  setView("chat");
-                }}
+                draft={draft}
+                onDraftChange={onDraftChange}
+                onSwitchToChat={() => switchView("chat")}
+                onEnd={() => switchView("chat")}
               />
             ) : (
               <JoinCall
@@ -191,11 +201,14 @@ export function ChatScreen({
             )
           ) : (
           <>
-          <MessageList items={chat.items} typing={chat.typing} onTryExample={(text) => setDraft((d) => ({ text, key: d.key + 1 }))} />
+          <MessageList items={chat.items} typing={chat.typing} onTryExample={(text) => {
+            onDraftChange?.(text);
+            setComposerKey((previous) => previous + 1);
+          }} />
 
           {chat.error &&
             (onWatchDemo && offersReplay(chat.error.code) ? (
-              <DemoNotice kind="offer" onWatch={onWatchDemo} className="mx-3 mb-2 sm:mx-4">
+              <DemoNotice kind="offer" message={chat.error.message} onWatch={onWatchDemo} className="mx-3 mb-2 sm:mx-4">
                 {errorActions}
               </DemoNotice>
             ) : (
@@ -207,11 +220,12 @@ export function ChatScreen({
           {!chat.error && slowNotice && <DemoNotice kind={slowNotice} onWatch={onWatchDemo} className="mx-3 mb-2 sm:mx-4" />}
           <CaptionsBar avatar={speakerAvatar} />
 
-          {!replayBar && (
+          {!replayBar && onDraftChange && (
             <Composer
-              key={draft.key}
-              initialText={draft.text}
-              autoFocus={draft.key > 0 || !!initialDraft}
+              key={composerKey}
+              text={draft}
+              onTextChange={onDraftChange}
+              autoFocus={!!draft}
               onSend={chat.send}
               language={setup.language}
               onSummary={chat.requestSummary}

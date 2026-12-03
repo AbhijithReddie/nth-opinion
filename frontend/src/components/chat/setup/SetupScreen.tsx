@@ -152,7 +152,7 @@ export function SetupScreen({
     }
     // Only carry the example's message over if the form still holds the example.
     const exampleTitle = room.example.fill.title ?? config.title.default;
-    onDraft?.(exampleDraft && title.trim() === exampleTitle.trim() ? exampleDraft : "");
+    if (exampleDraft && title.trim() === exampleTitle.trim()) onDraft?.(exampleDraft);
     const cleanContext = Object.fromEntries(
       config.contextFields.map((f) => [f.id, (context[f.id] ?? "").trim()]).filter(([, v]) => v),
     );

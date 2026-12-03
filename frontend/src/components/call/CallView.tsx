@@ -32,6 +32,8 @@ export function CallView({
   persona,
   nameOf,
   replay,
+  draft,
+  onDraftChange: setDraft,
   camera,
   extraControls,
   onSwitchToChat,
@@ -43,6 +45,8 @@ export function CallView({
   nameOf: (id: string) => string;
   /** Demo replays: no mic, typing or camera (the replay controls sit below the call). */
   replay?: boolean;
+  draft: string;
+  onDraftChange?: (text: string) => void;
   camera: { stream: MediaStream | null; error: string | null; onToggle: () => void; onClearError: () => void };
   /** The room's summary and mode buttons. */
   extraControls?: ReactNode;
@@ -97,21 +101,30 @@ export function CallView({
   const activeId = speaking?.speakerId ?? chat.typing[0] ?? lastPersonaMessage?.sender ?? null;
 
   // --- talking: mic + an editable draft ---------------------------------------------------
-  const [draft, setDraft] = useState("");
+  const beforeSpeech = useRef("");
   const [micLang] = useRecognitionLanguage(setup.language);
   const relisten = useRef(false); // hands-free: open the mic again after the room replies
   const dictation = useDictation(micLang, (text, final) => {
+    const combined = `${beforeSpeech.current.trimEnd()}${beforeSpeech.current.trimEnd() ? " " : ""}${text}`.slice(0, MESSAGE_MAX);
     if (final && handsFree && text.trim()) {
-      if (chat.send(text.slice(0, MESSAGE_MAX))) {
-        setDraft("");
+      if (chat.send(combined)) {
+        setDraft?.("");
         relisten.current = true;
         return;
       }
     }
-    setDraft(text.slice(0, MESSAGE_MAX));
+    setDraft?.(combined);
   });
   const { start: startListening, stop: stopListening } = dictation;
-  const mic = micSupported ? { listening: dictation.listening, start: startListening, stop: stopListening } : undefined;
+  function startTalking() {
+    beforeSpeech.current = draft;
+    startListening();
+  }
+  const mic = micSupported ? {
+    listening: dictation.listening,
+    start: startTalking,
+    stop: stopListening,
+  } : undefined;
 
   // Hands-free: once the room is quiet again (no replies coming, nothing being read), listen again.
   const quiet = !chat.replying && !speaking && !dictation.listening;
@@ -120,6 +133,7 @@ export function CallView({
     const timer = setTimeout(() => {
       if (voice.get().speaking || voice.get().queued) return;
       relisten.current = false;
+      beforeSpeech.current = "";
       startListening();
     }, 700);
     return () => clearTimeout(timer);
@@ -127,12 +141,13 @@ export function CallView({
 
   function send(e?: FormEvent) {
     e?.preventDefault();
-    dictation.stop();
+    relisten.current = false;
+    dictation.cancel();
     voice.stop(); // sending stops the room reading aloud
-    if (chat.send(draft)) setDraft("");
+    if (chat.send(draft)) setDraft?.("");
   }
 
-  useCallShortcuts({ onMic: mic ? dictation.toggle : undefined });
+  useCallShortcuts({ onMic: micSupported ? (dictation.listening ? stopListening : startTalking) : undefined });
 
   // Screen readers hear each new message whole (the captions bar is visual).
   const announced = lastPersonaMessage ? `${nameOf(lastPersonaMessage.sender)}: ${lastPersonaMessage.text}` : "";
@@ -222,7 +237,10 @@ export function CallView({
             id="call-input"
             value={draft}
             maxLength={MESSAGE_MAX}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => {
+              dictation.cancel();
+              setDraft?.(e.target.value);
+            }}
             placeholder={dictation.listening ? "Listening…" : micSupported ? (handsFree ? "Tap the mic and talk, or type" : "Tap the mic, or type") : "Type a message"}
             className="h-10 min-w-0 flex-1 rounded-full border border-line-strong bg-canvas px-4 text-base text-ink placeholder:text-faint focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none sm:text-sm"
           />

@@ -11,10 +11,7 @@ import { SseParser } from "./sse";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/+$/, "");
 
-/**
- * The backend sends a keep-alive ping every 15 seconds, so this long without
- * any bytes means the connection is dead and we should stop waiting.
- */
+/** Maximum wait for response headers or a recognized event. Keep-alive comments don't count. */
 const IDLE_TIMEOUT_MS = 60_000;
 /** No response headers by now: the free server is probably waking up. */
 const WAKING_AFTER_MS = 5_000;
@@ -68,6 +65,7 @@ export interface StreamOptions<E> {
 }
 
 export async function streamSse<E>({ path, body, eventTypes, finalEvents, messages, onEvent, signal, onSlow }: StreamOptions<E>) {
+  signal.throwIfAborted();
   // A second controller lets the idle timer cancel the request too.
   const controller = new AbortController();
   const abort = () => controller.abort();
@@ -114,6 +112,7 @@ export async function streamSse<E>({ path, body, eventTypes, finalEvents, messag
       gotEvent = true;
       reportSlow();
     }
+    resetIdleTimer();
     onEvent({ ...payload, type: event } as E);
     return finalEvents.has(event);
   };
@@ -133,6 +132,7 @@ export async function streamSse<E>({ path, body, eventTypes, finalEvents, messag
       throw new StreamError(timedOut ? messages.slowStart : messages.unreachable, timedOut ? "timeout" : "unreachable");
     }
     connected = true;
+    resetIdleTimer();
     reportSlow();
 
     if (!response.ok) {
@@ -146,20 +146,24 @@ export async function streamSse<E>({ path, body, eventTypes, finalEvents, messag
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
 
     try {
-      while (true) {
+      while (!finished) {
         const { value, done } = await reader.read();
         if (done) break;
-        resetIdleTimer();
         for (const raw of parser.push(value)) {
-          finished = dispatch(raw.event, raw.data) || finished;
+          if (dispatch(raw.event, raw.data)) {
+            finished = true;
+            break;
+          }
         }
       }
-      for (const raw of parser.flush()) {
-        finished = dispatch(raw.event, raw.data) || finished;
+      if (!finished) {
+        finished = parser.flush().some((raw) => dispatch(raw.event, raw.data));
       }
     } catch (err) {
       if (signal.aborted) throw err;
-      throw new StreamError(timedOut ? messages.stalled : messages.lost);
+      throw new StreamError(timedOut ? messages.stalled : messages.lost, timedOut ? "timeout" : "unreachable");
+    } finally {
+      void reader.cancel().catch(() => {});
     }
 
     if (!finished) throw new StreamError(messages.closedEarly);

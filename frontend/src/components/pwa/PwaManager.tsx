@@ -35,11 +35,14 @@ export function PwaManager() {
     void navigator.serviceWorker.register(`/sw.js?v=${VERSION}`).then((reg) => {
       // A new worker matters only if an older one already controls this page.
       const offer = (worker: ServiceWorker | null) => worker && navigator.serviceWorker.controller && setWaiting(worker);
+      if (!reg) return;
       offer(reg.waiting);
       reg.addEventListener("updatefound", () => {
         const worker = reg.installing;
         worker?.addEventListener("statechange", () => worker.state === "installed" && offer(worker));
       });
+    }).catch(() => {
+      // Service workers can be disabled in private or embedded browsing sessions.
     });
     return () => navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
   }, []);

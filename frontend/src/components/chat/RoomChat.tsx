@@ -64,14 +64,7 @@ export default function RoomChat({ roomId }: { roomId: RoomChatId }) {
               ? `Please add your ${DOC_LABELS[missingDoc].toLowerCase()} again: documents are only kept until you reload or close the page.`
               : undefined
           }
-          onCancel={
-            chat.setup && !missingDoc
-              ? () => {
-                  setDraft("");
-                  chat.cancelEdit();
-                }
-              : undefined
-          }
+          onCancel={chat.setup && !missingDoc ? chat.cancelEdit : undefined}
           onDraft={setDraft}
           onWatchDemo={watchDemo}
         />
@@ -81,7 +74,7 @@ export default function RoomChat({ roomId }: { roomId: RoomChatId }) {
 
   return (
     <main id="main" className="flex-1">
-      <ChatScreen chat={chat} setup={chat.setup} initialDraft={draft} onWatchDemo={watchDemo} />
+      <ChatScreen chat={chat} setup={chat.setup} draft={draft} onDraftChange={setDraft} onWatchDemo={watchDemo} />
     </main>
   );
 }

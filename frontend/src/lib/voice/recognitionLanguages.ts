@@ -2,6 +2,7 @@
 
 export const RECOGNITION_LANGUAGES = [
   { code: "en-IN", label: "English (India)" },
+  { code: "en-US", label: "English (US)" },
   { code: "hi-IN", label: "Hindi" },
   { code: "te-IN", label: "Telugu" },
   { code: "ta-IN", label: "Tamil" },

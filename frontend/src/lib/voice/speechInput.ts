@@ -1,10 +1,6 @@
-/**
- * Voice input with the browser's speech recognition (Web Speech API).
- * Framework-free, so the message box, the debate topic and the coming call mode
- * share it. Chrome sends the audio to Google's speech service; Firefox has no
- * speech recognition, so the mic is hidden there.
- */
+/** Tap-to-talk using the browser's speech recognition service. */
 
+type RecognitionResult = ArrayLike<{ transcript: string }> & { isFinal: boolean };
 type Recognition = {
   lang: string;
   continuous: boolean;
@@ -12,7 +8,8 @@ type Recognition = {
   start(): void;
   stop(): void;
   abort(): void;
-  onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
+  onstart: (() => void) | null;
+  onresult: ((e: { results: ArrayLike<RecognitionResult> }) => void) | null;
   onerror: ((e: { error: string }) => void) | null;
   onend: (() => void) | null;
   onspeechstart: (() => void) | null;
@@ -26,128 +23,118 @@ function recognitionClass(): (new () => Recognition) | null {
 
 export const speechInputSupported = () => recognitionClass() !== null;
 
-/** Stop after this much silence once something was heard, or this long if nothing is heard at all. */
-const SILENCE_MS = 2500;
 const NOTHING_HEARD_MS = 8000;
+const START_TIMEOUT_MS = 20_000;
+const NO_RESULT_MS = 15_000;
+const FINAL_RESULT_MS = 2500;
 
 export interface ListenOptions {
   lang: string;
-  /** The transcript so far; `final` is true once, when listening ends. */
+  /** The transcript so far. A successful session also emits a final result. */
   onText: (transcript: string, final: boolean) => void;
-  /** Microphone loudness, 0 to 1 (for the level indicator). */
-  onLevel?: (level: number) => void;
-  /** Listening ended; `error` is a friendly message when something went wrong. */
+  /** Listening ended, with a friendly error if it didn't succeed. */
   onEnd: (error: string | null) => void;
+}
+
+export interface DictationSession {
+  stop: () => void;
+  cancel: () => void;
 }
 
 const ERRORS: Record<string, string> = {
   "not-allowed": "Microphone access is blocked. Allow it in your browser's site settings to use voice input.",
-  "service-not-allowed": "Microphone access is blocked. Allow it in your browser's site settings to use voice input.",
+  "service-not-allowed": "This browser blocked its speech service. Try another supported browser or type your message.",
   "no-speech": "Didn't catch anything. Tap the mic and try again.",
   "audio-capture": "No microphone was found. Check that one is connected.",
-  network: "Voice input needs a connection to your browser's speech service. Check your internet and try again.",
-  "language-not-supported": "This browser can't recognise that language. Try English (India).",
+  network: "Voice input could not reach your browser's speech service. Try again or type your message.",
+  "language-not-supported": "This browser can't recognise that language. Try a different speaking language.",
 };
 
-/** Start listening. Returns stop(), which ends listening and keeps what was heard. */
-export function listen({ lang, onText, onLevel, onEnd }: ListenOptions): { stop: () => void } {
+/** Start one utterance. Let the recognizer own the microphone and detect the end of speech. */
+export function listen({ lang, onText, onEnd }: ListenOptions): DictationSession | null {
   const Recognition = recognitionClass();
   if (!Recognition) {
     onEnd("Voice input isn't supported in this browser.");
-    return { stop: () => {} };
+    return null;
   }
-  const rec = new Recognition();
-  rec.lang = lang;
-  rec.continuous = true; // we decide when to stop (silence), not the browser
-  rec.interimResults = true;
 
-  let finalText = "";
+  let rec: Recognition;
+  try {
+    rec = new Recognition();
+    rec.lang = lang;
+    rec.continuous = false;
+    rec.interimResults = true;
+  } catch {
+    onEnd("Voice input couldn't start. Please try again.");
+    return null;
+  }
+
   let latest = "";
-  let heard = false;
-  let error: string | null = null;
-  let silence: ReturnType<typeof setTimeout> | undefined;
-  const waitForSilence = () => {
-    clearTimeout(silence);
-    silence = setTimeout(() => {
-      if (!heard) error = ERRORS["no-speech"];
-      rec.stop();
-    }, heard ? SILENCE_MS : NOTHING_HEARD_MS);
-  };
-  const stopLevel = onLevel ? meter(onLevel) : () => {};
+  let finalResult = false;
+  let ended = false;
+  let stopping = false;
+  let timer: ReturnType<typeof setTimeout>;
 
-  rec.onspeechstart = () => waitForSilence();
-  rec.onresult = (e) => {
-    let interim = "";
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      const result = e.results[i];
-      if (result.isFinal) finalText += result[0].transcript;
-      else interim += result[0].transcript;
+  function finish(error: string | null, cancelled = false) {
+    if (ended) return;
+    ended = true;
+    clearTimeout(timer);
+    rec.onstart = rec.onspeechstart = rec.onend = rec.onerror = rec.onresult = null;
+    if (error || cancelled) {
+      try {
+        rec.abort();
+      } catch {
+        // The browser may have already closed the recognition session.
+      }
     }
-    latest = `${finalText}${interim}`.replace(/\s+/g, " ").trim();
-    heard ||= latest.length > 0;
-    onText(latest, false);
-    waitForSilence();
-  };
-  rec.onerror = (e) => {
-    if (e.error !== "aborted") error = ERRORS[e.error] ?? "Voice input stopped unexpectedly. Please try again.";
-  };
-  rec.onend = () => {
-    clearTimeout(silence);
-    stopLevel();
-    onText(latest, true);
     onEnd(error);
+    if (!cancelled && !error && finalResult && latest) onText(latest, true);
+  }
+
+  function stop() {
+    if (ended || stopping) return;
+    stopping = true;
+    clearTimeout(timer);
+    try {
+      rec.stop();
+      if (!ended) timer = setTimeout(() => finish(latest ? null : ERRORS["no-speech"], true), FINAL_RESULT_MS);
+    } catch {
+      finish("Voice input stopped unexpectedly. Please try again.");
+    }
+  }
+
+  rec.onstart = () => {
+    if (stopping) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => finish(ERRORS["no-speech"]), NOTHING_HEARD_MS);
   };
+  rec.onspeechstart = () => {
+    if (stopping) return;
+    clearTimeout(timer);
+    timer = setTimeout(stop, NO_RESULT_MS);
+  };
+  rec.onresult = (e) => {
+    const results = Array.from(e.results);
+    const transcript = results.map((result) => result[0]?.transcript.trim() ?? "").filter(Boolean).join(" ").replace(/\s+/g, " ");
+    if (!transcript) return;
+    latest = transcript;
+    finalResult = results.every((result) => result.isFinal);
+    onText(latest, false);
+    if (!stopping) {
+      clearTimeout(timer);
+      timer = setTimeout(stop, finalResult ? FINAL_RESULT_MS : NO_RESULT_MS);
+    }
+  };
+  rec.onerror = ({ error }) => {
+    finish(error === "aborted" ? null : ERRORS[error] ?? "Voice input stopped unexpectedly. Please try again.", error === "aborted");
+  };
+  rec.onend = () => finish(latest || stopping ? null : ERRORS["no-speech"]);
+
+  timer = setTimeout(() => finish("Voice input couldn't start. Check your browser's microphone permission and try again."), START_TIMEOUT_MS);
   try {
     rec.start();
-    waitForSilence();
   } catch {
-    stopLevel();
-    onEnd("Voice input couldn't start. Please try again.");
+    finish("Voice input couldn't start. Please try again.");
   }
-  return {
-    stop: () => {
-      clearTimeout(silence);
-      rec.stop();
-    },
-  };
-}
-
-/**
- * A simple loudness meter from a second microphone stream. Skipped on Android,
- * where two microphone users at once can break recognition; fails quietly.
- */
-function meter(onLevel: (level: number) => void): () => void {
-  if (/android/i.test(navigator.userAgent) || !navigator.mediaDevices?.getUserMedia) return () => {};
-  let stopped = false;
-  let frame = 0;
-  let cleanup = () => {};
-  void navigator.mediaDevices
-    .getUserMedia({ audio: true })
-    .then((stream) => {
-      if (stopped) return stream.getTracks().forEach((t) => t.stop());
-      const context = new AudioContext();
-      const analyser = context.createAnalyser();
-      analyser.fftSize = 512;
-      context.createMediaStreamSource(stream).connect(analyser);
-      const samples = new Uint8Array(analyser.fftSize);
-      const tick = () => {
-        analyser.getByteTimeDomainData(samples);
-        let sum = 0;
-        for (const s of samples) sum += ((s - 128) / 128) ** 2;
-        onLevel(Math.min(1, Math.sqrt(sum / samples.length) * 4));
-        frame = requestAnimationFrame(tick);
-      };
-      tick();
-      cleanup = () => {
-        cancelAnimationFrame(frame);
-        stream.getTracks().forEach((t) => t.stop());
-        void context.close();
-      };
-    })
-    .catch(() => {}); // recognition reports permission problems itself
-  return () => {
-    stopped = true;
-    cleanup();
-    onLevel(0);
-  };
+  return ended ? null : { stop, cancel: () => finish(null, true) };
 }

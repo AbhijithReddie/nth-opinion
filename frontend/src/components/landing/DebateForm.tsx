@@ -64,6 +64,7 @@ export function DebateForm({ running, error, notice, onStart, onWatchDemo, input
       return;
     }
     setInputError(null);
+    mic.cancel();
     onStart(clean, rounds, language);
   }
 
@@ -89,12 +90,13 @@ export function DebateForm({ running, error, notice, onStart, onWatchDemo, input
           aria-invalid={inputError ? true : undefined}
           aria-describedby="topic-counter topic-error"
           onChange={(e) => {
+            mic.cancel();
             setTopic(e.target.value);
             if (inputError) setInputError(null);
           }}
           onKeyDown={(e) => {
             // Enter starts the debate; Shift+Enter still adds a new line.
-            if (e.key === "Enter" && !e.shiftKey) {
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
               e.preventDefault();
               e.currentTarget.form?.requestSubmit();
             }

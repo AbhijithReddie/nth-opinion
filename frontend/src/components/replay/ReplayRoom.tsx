@@ -23,7 +23,7 @@ export function ReplayRoom({ config, playback, onExit }: { config: RoomChatConfi
     <ChatScreen
       chat={chat}
       setup={playback.recording.setup}
-      replayBar={<ReplayBar clock={playback.clock} finished={finished} onExit={onExit} className="border-t" />}
+      replayBar={<ReplayBar clock={playback.clock} finished={finished} onExit={onExit} example={playback.recording.source === "example"} className="border-t" />}
     />
   );
 }
