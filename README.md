@@ -1,7 +1,6 @@
 # Nth Opinion
 
-<!-- Replace your-username/nth-opinion with your GitHub repository (also GITHUB_URL in frontend/src/config/site.ts). -->
-[![Tests](https://github.com/your-username/nth-opinion/actions/workflows/tests.yml/badge.svg)](https://github.com/your-username/nth-opinion/actions/workflows/tests.yml)
+[![Tests](https://github.com/AbhijithReddie/nth-opinion/actions/workflows/tests.yml/badge.svg)](https://github.com/AbhijithReddie/nth-opinion/actions/workflows/tests.yml)
 
 **Why stop at a second?**
 

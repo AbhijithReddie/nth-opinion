@@ -103,8 +103,14 @@ function EmptyState({ onTryExample }: { onTryExample: (text: string) => void }) 
       <p className="mt-1 max-w-sm text-sm text-muted">{fillTemplate(config.copy.emptyIntro, values)}</p>
       <ul className="mt-4 max-w-md space-y-1.5 text-sm text-ink">
         {config.copy.starters.map((s) => (
-          <li key={s} className="rounded-xl border border-line bg-surface px-3 py-1.5 shadow-soft">
-            &ldquo;{s}&rdquo;
+          <li key={s}>
+            <button
+              type="button"
+              onClick={() => onTryExample(s)}
+              className="w-full cursor-pointer rounded-xl border border-line bg-surface px-3 py-1.5 shadow-soft transition hover:bg-sand focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none"
+            >
+              &ldquo;{s}&rdquo;
+            </button>
           </li>
         ))}
       </ul>
