@@ -333,10 +333,11 @@ test("custom friend generation, editing, persistence and deletion", async ({ pag
   await page.locator('input[id^="edit-name-"]').fill("QA Tutor");
   await page.getByRole("button", { name: "Save changes" }).click();
   await page.reload();
-  await expect(page.getByText("QA Tutor", { exact: true })).toBeVisible();
+  const friend = page.getByRole("heading", { name: "QA Tutor", exact: true });
+  await expect(friend).toBeVisible();
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Delete", exact: true }).click();
-  await expect(page.getByText("QA Tutor", { exact: true })).toHaveCount(0);
+  await expect(friend).toHaveCount(0);
 });
 
 test("share privacy, card sizing and an actual PDF download", async ({ page }) => {
