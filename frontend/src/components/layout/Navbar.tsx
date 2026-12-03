@@ -2,10 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { GITHUB_URL } from "@/config/site";
 import { LogoMark } from "../brand/LogoMark";
 import { Wordmark } from "../brand/Wordmark";
-import { GitHubIcon } from "../icons";
 import { AccountMenu } from "../account/AccountMenu";
 import { MobileMenu } from "./MobileMenu";
 import { RoomsMenu } from "./RoomsMenu";
@@ -42,13 +40,6 @@ export function Navbar() {
           <Link href="/about" className={linkClass("/about")} aria-current={pathname === "/about" ? "page" : undefined}>
             About
           </Link>
-          <Link href="/how-we-test" className={linkClass("/how-we-test")} aria-current={pathname === "/how-we-test" ? "page" : undefined}>
-            How we test
-          </Link>
-          <a href={GITHUB_URL} target="_blank" rel="noreferrer" className={`${linkClass("")} gap-2`}>
-            <GitHubIcon className="size-4" />
-            GitHub
-          </a>
         </nav>
 
         <div className="flex items-center gap-2">

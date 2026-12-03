@@ -1,4 +1,3 @@
-import { BehindTheScenesToggle } from "../trace/BehindTheScenesToggle";
 import { ChatBubbleIcon, PhoneIcon } from "../icons";
 import type { ConversationSave } from "@/hooks/useConversationSave";
 import { SaveStatusPill } from "../account/SaveConversation";
@@ -67,7 +66,6 @@ export function ChatHeader({
       {view === "chat" && (
         <>
           <VoiceToggle />
-          <BehindTheScenesToggle compact />
         </>
       )}
       {onEdit && onClearChat && (

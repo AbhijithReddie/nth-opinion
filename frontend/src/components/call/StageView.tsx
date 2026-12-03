@@ -21,12 +21,10 @@ const ROLES: Record<string, string> = { pro: "For the motion", con: "Against the
  */
 export function StageView({
   state,
-  behindTheScenes,
   onSwitch,
   onEnd,
 }: {
   state: DebateState;
-  behindTheScenes: { on: boolean; onToggle: () => void };
   onSwitch: () => void;
   onEnd: () => void;
 }) {
@@ -71,7 +69,7 @@ export function StageView({
           </p>
         )
       )}
-      <CallControls behindTheScenes={behindTheScenes} switchLabel="Switch to arena" onSwitch={onSwitch} onEnd={onEnd} />
+      <CallControls switchLabel="Switch to arena" onSwitch={onSwitch} onEnd={onEnd} />
     </div>
   );
 }

@@ -18,14 +18,14 @@ export interface Verdict {
   memo: string;
 }
 
-import type { TraceEvent } from "./trace";
 
-/** One SSE event from POST /api/debate, already JSON-decoded (trace events only in "Behind the scenes" mode). */
+/** One SSE event from POST /api/debate, already JSON-decoded. */
 export type DebateEvent =
-  | TraceEvent
   | { type: "turn_start"; speaker: Speaker; round: number }
   | { type: "token"; speaker: Speaker; text: string }
   | { type: "turn_end"; speaker: Speaker; round: number; text: string }
+  /** Only when the backend has a Tavily key and found claims to check (backend/factcheck.py). */
+  | { type: "fact_check"; notes: string }
   | ({ type: "judge" } & Verdict)
   | { type: "done" }
   | { type: "error"; message: string; code?: string };

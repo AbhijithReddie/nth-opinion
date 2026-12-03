@@ -22,7 +22,6 @@ import { EMOTIONS, newId, type ChatItem, type ChatMessage, type RoomEvent, type 
 import { playEvents, type ReplayClock, type RoomReplay } from "@/lib/replay";
 import { fetchRoomSummary, streamRoomMessage } from "@/lib/roomsApi";
 import { StreamError, type SlowState } from "@/lib/sseClient";
-import { applyTrace, EMPTY_TRACE, type TraceState } from "@/lib/trace";
 import { loadJson, removeKey, saveJson } from "@/lib/storage";
 
 const MAX_STORED_ITEMS = 200;
@@ -125,8 +124,7 @@ function loadSaved(config: RoomChatConfig): Saved {
   };
 }
 
-/** `behindTheScenes` asks the server for trace events (the panel is open); replays play whatever was recorded. */
-export function useRoomChat(config: RoomChatConfig, replay?: RoomReplayPlayback, behindTheScenes = false) {
+export function useRoomChat(config: RoomChatConfig, replay?: RoomReplayPlayback) {
   // This hook only runs in the browser (the page loads it with ssr: false), so reading storage here is safe.
   const [initial] = useState<Saved>(() =>
     replay ? { setup: replay.recording.setup, items: [], safety: null, mode: firstMode(config) } : loadSaved(config),
@@ -141,12 +139,6 @@ export function useRoomChat(config: RoomChatConfig, replay?: RoomReplayPlayback,
   const [safety, setSafety] = useState<string | null>(initial.safety);
   const [mode, setModeState] = useState<string | null>(initial.mode);
   const [slow, setSlow] = useState<SlowState>(null);
-  /** The current turn, for the "Behind the scenes" panel. */
-  const [trace, setTrace] = useState<TraceState>(EMPTY_TRACE);
-  const behindTheScenesRef = useRef(behindTheScenes);
-  useEffect(() => {
-    behindTheScenesRef.current = behindTheScenes;
-  }, [behindTheScenes]);
 
   // Refs mirror the latest values for use inside async code.
   const itemsRef = useRef(items);
@@ -216,7 +208,6 @@ export function useRoomChat(config: RoomChatConfig, replay?: RoomReplayPlayback,
       setTyping([]);
       setReplying(true);
       setError(null);
-      setTrace(EMPTY_TRACE);
 
       // --- the pacing queue -------------------------------------------------
       const typingSince = new Map<string, number>();
@@ -289,8 +280,6 @@ export function useRoomChat(config: RoomChatConfig, replay?: RoomReplayPlayback,
           case "your_turn":
             break;
         }
-        // Trace events wait in the same queue, so the panel stays in step with the chat.
-        if (alive()) setTrace((t) => applyTrace(t, event));
       };
       // -----------------------------------------------------------------------
 
@@ -311,7 +300,6 @@ export function useRoomChat(config: RoomChatConfig, replay?: RoomReplayPlayback,
             onEvent,
             controller.signal,
             setSlow,
-            behindTheScenesRef.current,
           );
         }
       } catch (err) {
@@ -461,7 +449,6 @@ export function useRoomChat(config: RoomChatConfig, replay?: RoomReplayPlayback,
     /** The reply is slow to start (server waking up, or no answer yet); null otherwise. */
     slow,
     /** What the "Behind the scenes" panel shows for the current turn. */
-    trace,
     safety,
     /** Current mode id, for rooms with modes. */
     mode,

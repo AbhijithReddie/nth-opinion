@@ -35,7 +35,7 @@ export const ACCEPT = ".pdf,.docx,.txt,application/pdf,application/vnd.openxmlfo
 export const PRIVACY_NOTICE =
   "Your file is processed in memory and never stored by Nth Opinion. Its text is sent to Google Gemini to generate responses. Don't upload anything you're not comfortable sharing.";
 
-const UNREACHABLE = "Can't reach the Nth Opinion server. Make sure the backend is running and try again.";
+const UNREACHABLE = "Can't reach Nth Opinion right now. Check your internet connection and try again.";
 
 /** Keep only what rooms and the UI need (the full text is dropped right away). */
 const keep = (d: RoomDocument & { text?: string }): RoomDocument => ({

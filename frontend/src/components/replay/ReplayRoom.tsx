@@ -24,8 +24,6 @@ export function ReplayRoom({ config, playback, onExit }: { config: RoomChatConfi
       chat={chat}
       setup={playback.recording.setup}
       replayBar={<ReplayBar clock={playback.clock} finished={finished} onExit={onExit} className="border-t" />}
-      // Recordings made before "Behind the scenes" existed have no trace events.
-      traceUnavailable={!playback.recording.events.some((e) => e.event === "node_start")}
     />
   );
 }

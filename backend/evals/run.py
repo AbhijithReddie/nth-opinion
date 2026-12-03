@@ -13,7 +13,7 @@ is written: latest.json keeps the previous results for those suites.
 
 Runs from backend/ with backend/.env loaded (GOOGLE_API_KEY, and LANGSMITH_API_KEY
 to record datasets and experiments in LangSmith). Prints a summary table and
-merges the results into frontend/public/evals/latest.json (the "How we test" page),
+merges the results into backend/evals/results/latest.json,
 keeping suites that weren't run this time.
 """
 
@@ -75,7 +75,7 @@ def main() -> None:
     parser.add_argument("--quick", action="store_true", help="A small subset of each suite")
     parser.add_argument("--delay", type=float, default=4.0, help="Seconds between AI calls (default 4)")
     parser.add_argument("--max-calls", type=int, default=None, help="Stop cleanly after this many AI calls")
-    parser.add_argument("--no-save", action="store_true", help="Don't write frontend/public/evals/latest.json")
+    parser.add_argument("--no-save", action="store_true", help="Don't write backend/evals/results/latest.json")
     args = parser.parse_args()
 
     logging.getLogger().setLevel(logging.WARNING)  # main.py sets up INFO logging on import

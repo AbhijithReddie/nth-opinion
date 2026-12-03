@@ -1,5 +1,4 @@
 import type { Phase } from "@/lib/types";
-import { BehindTheScenesToggle } from "../trace/BehindTheScenesToggle";
 import { NewDebateButton } from "./NewDebateButton";
 import { VoiceToggle } from "../voice/VoiceOutput";
 import { ViewSwitch } from "../chat/ChatHeader";
@@ -52,7 +51,6 @@ export function TopicHeader({
         {view !== "call" && (
           <>
             <VoiceToggle />
-            <BehindTheScenesToggle />
           </>
         )}
         <NewDebateButton onClick={onNewDebate} />

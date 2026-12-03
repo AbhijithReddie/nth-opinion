@@ -5,6 +5,8 @@ langgraph==1.2.25
 langchain-core==1.8.5
 # 4.4+ for GoogleRateLimitError/GoogleInvalidRequestError, thinking_level and model profiles (llm.py)
 langchain-google-genai==4.5.4
+# Optional Debate Arena fact-check (factcheck.py): Tavily web search, only used when TAVILY_API_KEY is set
+langchain-tavily==0.2.18
 langsmith==0.16.6
 pydantic==2.14.4
 python-dotenv==1.2.4

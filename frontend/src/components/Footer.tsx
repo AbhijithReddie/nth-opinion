@@ -6,7 +6,7 @@ import { Wordmark } from "./brand/Wordmark";
 import { GitHubIcon } from "./icons";
 import { InstallApp } from "./pwa/InstallApp";
 
-/** Site footer: brand, quick links, the disclaimer and tech credits. */
+/** Site footer: brand, quick links, the disclaimer and the GitHub link. */
 export function Footer() {
   return (
     <footer className="border-t border-line bg-sand/70">
@@ -29,7 +29,6 @@ export function Footer() {
           links={[
             { href: "/", label: "Home" },
             { href: "/about", label: "About" },
-            { href: "/how-we-test", label: "How we test" },
             { href: "/privacy", label: "Privacy" },
           ]}
         >
@@ -42,7 +41,7 @@ export function Footer() {
       </div>
       <div className="border-t border-line">
         <p className="mx-auto max-w-6xl px-4 py-4 text-center text-xs text-faint sm:px-6 sm:text-left">
-          Built with LangGraph, LangSmith, FastAPI and Next.js
+          {SITE_NAME}: AI friends, real perspectives.
         </p>
       </div>
     </footer>

@@ -123,15 +123,20 @@ class _Gemini:
     def thinking_level(self) -> str | None:
         return self._levels[0]
 
-    def llm(self, temperature: float, schema: type | None):
-        """A chat model, or one bound to `schema` so it always returns that Pydantic object."""
-        key = (temperature, schema, self.thinking_level)
+    def llm(self, temperature: float, schema: type | None, tools: list | None = None):
+        """A chat model, one bound to `schema` so it always returns that Pydantic object, or one bound to `tools`."""
+        tool_names = tuple(t.name for t in tools) if tools else ()
+        key = (temperature, schema, self.thinking_level, tool_names)
         if key not in self._llms:
             kwargs = {"model": self.name, "max_retries": MAX_ATTEMPTS, "temperature": temperature}
             if self.thinking_level:
                 kwargs["thinking_level"] = self.thinking_level
             llm = ChatGoogleGenerativeAI(**kwargs)
-            self._llms[key] = llm.with_structured_output(schema) if schema else llm
+            if schema:
+                llm = llm.with_structured_output(schema)
+            elif tools:
+                llm = llm.bind_tools(tools)
+            self._llms[key] = llm
         return self._llms[key]
 
     def reject_thinking_level(self, rejected: str | None) -> bool:
@@ -257,13 +262,15 @@ def _busy_error(exc: Exception) -> ModelBusyError:
     return ModelBusyError(QUOTA_MESSAGE, "quota_exhausted") if _is_quota(exc) else ModelBusyError()
 
 
-async def _invoke_model(model: _Gemini, messages: list, temperature: float, schema: type | None, config: dict):
+async def _invoke_model(
+    model: _Gemini, messages: list, temperature: float, schema: type | None, config: dict, tools: list | None = None
+):
     """Call one model with the per-call timeout, stepping down the thinking level if it is rejected."""
     while True:
         level = model.thinking_level
         try:
             return await asyncio.wait_for(
-                model.llm(temperature, schema).ainvoke(messages, config=config), CALL_TIMEOUT_SECONDS
+                model.llm(temperature, schema, tools).ainvoke(messages, config=config), CALL_TIMEOUT_SECONDS
             )
         except TimeoutError as exc:
             logger.warning("%s timed out after %ds", model.name, CALL_TIMEOUT_SECONDS)
@@ -288,13 +295,15 @@ async def invoke(
     model: str = MODEL_NAME,
     run_name: str | None = None,
     use_chain: bool = True,
+    tools: list | None = None,
 ):
     """Call `model`, moving down the model chain while models are overloaded or out of quota.
 
     Models out of quota are remembered and skipped (no request is sent) until their
     quota resets. `use_chain=False` tries only `model` (e.g. an eval judge that must
     stay a different model). Returns an AIMessage, or an instance of `schema` when
-    one is given. `run_name` labels the call in LangSmith traces. Raises
+    one is given. With `tools`, the model may answer with tool calls instead
+    (see factcheck.py). `run_name` labels the call in LangSmith traces. Raises
     ModelBusyError on timeouts, when every model is out of quota or overloaded;
     other errors propagate unchanged.
     """
@@ -305,7 +314,7 @@ async def invoke(
     last: Exception | None = None
     for i, name in enumerate(names):
         try:
-            result = await _invoke_model(_model(name), messages, temperature, schema, config)
+            result = await _invoke_model(_model(name), messages, temperature, schema, config, tools)
             USAGE[name] += 1
             return result
         except ModelBusyError:
