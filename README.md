@@ -524,8 +524,9 @@ process. See [Deploying the backend on Render](#deploying-the-backend-on-render)
 
 ## Demo replay mode
 
-So visitors always see the rooms working, even when the AI is unavailable,
-every room can play a real recorded conversation. Recordings live in
+Every room can play a demo when the AI is unavailable. The frontend build
+packages the written room examples as demos wherever a recording is missing.
+Replay files live in
 `frontend/public/replays/<room-id>.json` (`debate`, `group-chat`,
 `shark-tank`, `interview-panel`, `future-you`, `roast-and-toast`,
 `study-group`). Each one holds the setup that was used (personas, names,

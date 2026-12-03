@@ -17,12 +17,12 @@ export function useDictateInto({ value, onChange, language, max }: { value: stri
   const before = useRef("");
   const dictation = useDictation(lang, (spoken) => onChange(`${before.current}${before.current && spoken ? " " : ""}${spoken}`.slice(0, max)));
 
-  if (!supported) return { button: null, options: null };
+  if (!supported) return { button: null, options: null, cancel: dictation.cancel };
   return {
+    cancel: dictation.cancel,
     button: (
       <MicButton
         listening={dictation.listening}
-        level={dictation.level}
         className="size-9"
         onClick={() => {
           if (!dictation.listening) before.current = value.trim();
@@ -36,7 +36,7 @@ export function useDictateInto({ value, onChange, language, max }: { value: stri
         <VoiceInputOptions
           lang={lang}
           onLang={(l) => {
-            dictation.stop();
+            dictation.cancel();
             setLang(l);
           }}
           listening={dictation.listening}

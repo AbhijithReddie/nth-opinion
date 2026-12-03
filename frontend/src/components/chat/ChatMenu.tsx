@@ -22,7 +22,10 @@ export function ChatMenu({
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLUListElement>(null);
+  const clearDialogRef = useRef<HTMLDialogElement>(null);
   const menuId = useId();
+  const clearTitleId = useId();
+  const clearDescriptionId = useId();
 
   const close = useCallback((reason?: "escape" | "outside") => {
     setOpen(false);
@@ -93,12 +96,28 @@ export function ChatMenu({
             </li>
           )}
           <li role="none">
-            <button type="button" role="menuitem" onClick={() => choose(onClearChat)} className={`${itemClass} text-con-deep`}>
+            <button type="button" role="menuitem" onClick={() => choose(() => clearDialogRef.current?.showModal())} className={`${itemClass} text-con-deep`}>
               <TrashIcon className="size-4" /> Clear chat
             </button>
           </li>
         </ul>
       )}
+      <dialog
+        ref={clearDialogRef}
+        aria-labelledby={clearTitleId}
+        aria-describedby={clearDescriptionId}
+        onClose={() => buttonRef.current?.focus()}
+        className="m-auto w-[min(25rem,calc(100vw-2rem))] rounded-2xl border border-line bg-surface p-5 text-ink shadow-lift backdrop:bg-ink/45"
+      >
+        <h2 id={clearTitleId} className="font-display text-xl font-semibold">Clear this chat?</h2>
+        <p id={clearDescriptionId} className="mt-2 text-sm text-muted">
+          This removes the messages and draft from this room on this device. Your room setup and any saved conversations stay.
+        </p>
+        <form method="dialog" className="mt-5 flex justify-end gap-2">
+          <button autoFocus className="rounded-lg border border-line px-3 py-2 text-sm font-semibold hover:bg-sand">Cancel</button>
+          <button onClick={onClearChat} className="rounded-lg bg-con-deep px-3 py-2 text-sm font-semibold text-white hover:bg-ink">Clear chat</button>
+        </form>
+      </dialog>
     </div>
   );
 }

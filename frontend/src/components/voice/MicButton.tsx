@@ -5,8 +5,8 @@ import { markVoiceNoteSeen, setHandsFree, useHandsFree, voiceNoteSeen } from "@/
 import { RECOGNITION_LANGUAGES, type RecognitionLanguage } from "@/lib/voice/recognitionLanguages";
 import { CloseIcon, MicIcon } from "../icons";
 
-/** The mic: tap to talk, tap again to stop. Pulses while listening, with a ring that follows your voice. */
-export function MicButton({ listening, level, onClick, className = "size-11" }: { listening: boolean; level: number; onClick: () => void; className?: string }) {
+/** The mic: tap to talk, tap again to stop. Pulses while listening. */
+export function MicButton({ listening, onClick, className = "size-11" }: { listening: boolean; onClick: () => void; className?: string }) {
   return (
     <button
       type="button"
@@ -19,15 +19,7 @@ export function MicButton({ listening, level, onClick, className = "size-11" }: 
       }`}
     >
       {listening && (
-        <>
-          <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-con/30 motion-reduce:hidden" />
-          {/* Sound level: a ring that grows with the volume. */}
-          <span
-            aria-hidden
-            className="absolute -inset-1 rounded-full border-2 border-con/50 transition-transform duration-75"
-            style={{ transform: `scale(${1 + level * 0.35})` }}
-          />
-        </>
+        <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-con/30 motion-reduce:hidden" />
       )}
       <MicIcon className="relative size-5" />
     </button>

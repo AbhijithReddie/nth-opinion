@@ -37,6 +37,7 @@ export function useConversationSave({
   const pref = userId ? (stored?.owner === `${roomId}:${userId}` ? stored.pref : loadSavePref(roomId, userId)) : null;
   const [status, setStatus] = useState<SaveStatus>({ kind: "idle" });
   const lastSaved = useRef<string | null>(null);
+  const generation = useRef(0);
 
   const update = (next: SavePref) => {
     storeSavePref(roomId, next);
@@ -58,22 +59,29 @@ export function useConversationSave({
     const data = conversationData(roomId, setup, items, !!safety);
     const signature = JSON.stringify(data);
     if (signature === lastSaved.current) return;
+    const savingGeneration = generation.current;
     const timer = setTimeout(async () => {
+      if (generation.current !== savingGeneration) return;
       setStatus({ kind: "saving" });
       try {
+        let newId: string | null = null;
         if (pref.id) {
           try {
             await account.updateConversation(pref.id, data);
           } catch (e) {
             if (!(e instanceof AccountError && e.code === "not_found")) throw e;
-            update({ ...pref, id: (await account.createConversation(data)).id }); // deleted elsewhere: save anew
+            if (generation.current !== savingGeneration) return;
+            newId = (await account.createConversation(data)).id;
           }
         } else {
-          update({ ...pref, id: (await account.createConversation(data)).id });
+          newId = (await account.createConversation(data)).id;
         }
+        if (generation.current !== savingGeneration) return;
         lastSaved.current = signature;
+        if (newId) update({ ...pref, id: newId });
         setStatus({ kind: "saved" });
       } catch (e) {
+        if (generation.current !== savingGeneration) return;
         setStatus({ kind: "error", message: e instanceof AccountError ? e.message : "Couldn't save this conversation." });
       }
     }, 800);
@@ -88,6 +96,12 @@ export function useConversationSave({
     on: !!pref?.on,
     status,
     askSafety,
+    startNewConversation() {
+      generation.current++;
+      lastSaved.current = null;
+      setStatus({ kind: "idle" });
+      if (pref) update({ ...pref, id: null, safetyOk: false });
+    },
     setOn(on: boolean) {
       if (!pref) return;
       setStatus({ kind: "idle" });

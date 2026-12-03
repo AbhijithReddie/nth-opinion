@@ -5,7 +5,7 @@ import { Button } from "../ui/Button";
 
 const TEXT = {
   waking: "Getting the room ready, this can take up to a minute...",
-  offer: "The AI is taking a break, watch a real conversation instead.",
+  offer: "The live response is taking a while. You can watch a demo.",
 };
 
 export type DemoNoticeKind = keyof typeof TEXT;
@@ -24,6 +24,7 @@ export function DemoNotice({
   kind,
   onWatch,
   children,
+  message,
   className = "",
 }: {
   kind: DemoNoticeKind;
@@ -31,6 +32,7 @@ export function DemoNotice({
   onWatch?: () => void;
   /** Extra actions, e.g. "Try again". */
   children?: ReactNode;
+  message?: string;
   className?: string;
 }) {
   return (
@@ -38,7 +40,7 @@ export function DemoNotice({
       role={kind === "offer" ? "alert" : "status"}
       className={`animate-fade-in flex flex-wrap items-center gap-2 rounded-xl border border-accent/40 bg-lavender-soft px-3 py-2 text-sm ${className}`}
     >
-      <p className="min-w-0 flex-1 basis-48 font-medium text-ink">{TEXT[kind]}</p>
+      <p className="min-w-0 flex-1 basis-48 font-medium text-ink">{message ?? TEXT[kind]}</p>
       {onWatch && (
         <Button size="sm" onClick={onWatch}>
           <PlayIcon className="size-3.5" /> Watch the demo

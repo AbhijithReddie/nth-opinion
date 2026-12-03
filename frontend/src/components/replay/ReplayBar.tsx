@@ -15,12 +15,14 @@ export function ReplayBar({
   clock,
   finished,
   onExit,
+  example,
   className = "",
 }: {
   clock: ReplayClock;
   /** The recording has played to the end. */
   finished: boolean;
   onExit: () => void;
+  example?: boolean;
   className?: string;
 }) {
   const [paused, setPaused] = useState(false);
@@ -34,7 +36,7 @@ export function ReplayBar({
     >
       <p className="flex min-w-0 flex-1 basis-full items-center gap-2 text-sm font-semibold text-ink sm:basis-auto">
         <span className="rounded-full bg-accent-deep px-2 py-0.5 font-mono text-[10px] tracking-wider text-white uppercase">Demo</span>
-        Replay of a recorded conversation
+        {example ? "Replay of an example conversation" : "Replay of a recorded conversation"}
         {finished && <span className="font-normal text-muted">· finished</span>}
       </p>
       <div className="flex flex-wrap items-center gap-2">

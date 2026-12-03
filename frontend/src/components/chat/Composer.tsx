@@ -20,8 +20,8 @@ interface ComposerProps {
   labels: { summary: string; summaryLoading: string; placeholder: string; note: string };
   /** Rooms with modes: a button that switches to the other mode. */
   modeSwitch?: { label: string; onClick: () => void };
-  /** Text to start with, e.g. a room's example message. */
-  initialText?: string;
+  text: string;
+  onTextChange: (text: string) => void;
   /** Focus the input on mount (after the text was filled in for the user). */
   autoFocus?: boolean;
   /** The room's chat language: picks the default voice input language. */
@@ -29,8 +29,7 @@ interface ComposerProps {
 }
 
 /** Message input (Enter sends, Shift+Enter for a new line), send button and the room's summary button. */
-export function Composer({ onSend, onSummary, canSummarize, summarizing, replying, labels, modeSwitch, initialText = "", autoFocus = false, language = "english" }: ComposerProps) {
-  const [text, setText] = useState(initialText);
+export function Composer({ onSend, onSummary, canSummarize, summarizing, replying, labels, modeSwitch, text, onTextChange: setText, autoFocus = false, language = "english" }: ComposerProps) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const nearLimit = text.length > MESSAGE_MAX - 100;
 
@@ -47,7 +46,6 @@ export function Composer({ onSend, onSummary, canSummarize, summarizing, replyin
       if (onSend(full)) return setText("");
     }
     setText(full);
-    requestAnimationFrame(autosize);
   });
   function toggleMic() {
     if (!dictation.listening) typedBefore.current = text.trim();
@@ -65,25 +63,25 @@ export function Composer({ onSend, onSummary, canSummarize, summarizing, replyin
     el.style.overflowY = el.scrollHeight > 132 ? "auto" : "hidden";
   }
 
-  // Size the box for any starting text, and put the cursor at its end.
+  useEffect(autosize, [text]);
+
+  // Put the cursor at the end when opening a prefilled draft.
   useEffect(() => {
     const el = inputRef.current;
-    if (!el || !el.value) return;
-    el.style.height = `${Math.min(el.scrollHeight, 132)}px`;
-    el.style.overflowY = el.scrollHeight > 132 ? "auto" : "hidden";
-    if (autoFocus) {
+    if (el && autoFocus) {
       el.focus();
       el.setSelectionRange(el.value.length, el.value.length);
     }
-  }, [autoFocus]);
+    // Apply only on mount. A new example remounts the composer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function submit(e?: FormEvent) {
     e?.preventDefault();
-    dictation.stop();
+    dictation.cancel();
     voice.stop(); // sending a message stops the room reading aloud
     if (onSend(text)) {
       setText("");
-      requestAnimationFrame(autosize);
     }
     inputRef.current?.focus();
   }
@@ -133,8 +131,8 @@ export function Composer({ onSend, onSummary, canSummarize, summarizing, replyin
             maxLength={MESSAGE_MAX}
             placeholder={labels.placeholder}
             onChange={(e) => {
+              dictation.cancel();
               setText(e.target.value);
-              autosize();
             }}
             onKeyDown={(e) => {
               // Enter sends; Shift+Enter adds a new line. Don't send mid-IME composition.
@@ -148,7 +146,7 @@ export function Composer({ onSend, onSummary, canSummarize, summarizing, replyin
             </span>
           )}
         </div>
-        {micSupported && <MicButton listening={dictation.listening} level={dictation.level} onClick={toggleMic} />}
+        {micSupported && <MicButton listening={dictation.listening} onClick={toggleMic} />}
         <button
           type="submit"
           disabled={!text.trim()}
@@ -162,7 +160,7 @@ export function Composer({ onSend, onSummary, canSummarize, summarizing, replyin
         <VoiceInputOptions
           lang={micLang}
           onLang={(lang) => {
-            dictation.stop();
+            dictation.cancel();
             setMicLang(lang);
           }}
           listening={dictation.listening}

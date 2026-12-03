@@ -19,7 +19,7 @@ export default function OfflinePage() {
       <p className="font-mono text-[11px] tracking-[0.2em] text-primary-deep uppercase">No connection</p>
       <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight sm:text-5xl">You&apos;re offline</h1>
       <p className="mt-3 max-w-xl text-lg text-muted">
-        The AI rooms need the internet, but you can still watch a real recorded conversation in any room. Demos work
+        The AI rooms need the internet, but you can still watch a demo conversation in any room. Demos work
         offline once you&apos;ve opened Nth Opinion on this device before.
       </p>
       <ul className="mt-8 grid gap-3 sm:grid-cols-2">

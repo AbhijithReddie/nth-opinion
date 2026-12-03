@@ -16,12 +16,14 @@ export interface ReplayEvent {
 
 export interface DebateReplay {
   room_id: "debate";
+  source?: "example";
   setup: { topic: string; rounds: number };
   events: ReplayEvent[];
 }
 
 export interface RoomReplay {
   room_id: string;
+  source?: "example";
   setup: RoomSetup;
   /** The user's message that started the conversation. */
   message: { id: string; text: string };

@@ -2,18 +2,17 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { voice } from "@/lib/voice/player";
-import { listen } from "@/lib/voice/speechInput";
+import { listen, type DictationSession } from "@/lib/voice/speechInput";
 
 /**
  * Tap-to-talk for one text box: start/stop listening, the live transcript,
- * the mic level and a friendly error. Starting the mic stops any voice output.
+ * and a friendly error. Starting the mic stops any voice output.
  * `onText(text, final)` gets the transcript as it grows; the box decides what to do with it.
  */
 export function useDictation(lang: string, onText: (text: string, final: boolean) => void) {
   const [listening, setListening] = useState(false);
-  const [level, setLevel] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const session = useRef<{ stop: () => void } | null>(null);
+  const session = useRef<DictationSession | null>(null);
   const textRef = useRef(onText);
   useEffect(() => {
     textRef.current = onText;
@@ -27,7 +26,6 @@ export function useDictation(lang: string, onText: (text: string, final: boolean
     session.current = listen({
       lang,
       onText: (text, final) => textRef.current(text, final),
-      onLevel: setLevel,
       onEnd: (message) => {
         session.current = null;
         setListening(false);
@@ -37,10 +35,11 @@ export function useDictation(lang: string, onText: (text: string, final: boolean
   }, [lang]);
 
   const stop = useCallback(() => session.current?.stop(), []);
+  const cancel = useCallback(() => session.current?.cancel(), []);
   const toggle = useCallback(() => (session.current ? stop() : start()), [start, stop]);
 
-  // Stop listening when the box goes away.
-  useEffect(() => () => session.current?.stop(), []);
+  // Unmounting must not send or commit a pending hands-free transcript.
+  useEffect(() => () => session.current?.cancel(), []);
 
-  return { listening, level, error, start, toggle, stop, clearError: () => setError(null) };
+  return { listening, error, start, toggle, stop, cancel, clearError: () => setError(null) };
 }

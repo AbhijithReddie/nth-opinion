@@ -30,7 +30,7 @@ jobs:
       - run: python -m pytest
 
   frontend:
-    name: Frontend (Vitest + lint)
+    name: Frontend (unit, lint, build and browser)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -45,3 +45,6 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run lint
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:e2e

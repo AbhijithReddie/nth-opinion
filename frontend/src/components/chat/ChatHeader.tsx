@@ -43,8 +43,8 @@ export function ChatHeader({
     : `${[...setup.participants.map((p) => p.name), ...guestNames].join(", ")}, You`;
 
   return (
-    <header className="flex items-center gap-3 border-b border-line bg-surface/90 px-3 py-2.5 backdrop-blur sm:px-4">
-      <div className="flex -space-x-2.5" aria-hidden>
+    <header className="relative z-30 flex items-center gap-1.5 border-b border-line bg-surface/90 px-3 py-2.5 backdrop-blur sm:gap-3 sm:px-4">
+      <div className="hidden -space-x-2.5 sm:flex" aria-hidden>
         {everyone.map((p) => {
           const meta = persona(p.id);
           return meta ? <Avatar key={p.id} persona={meta} className="ring-2 ring-surface" /> : null;

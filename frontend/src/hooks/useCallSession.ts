@@ -15,6 +15,7 @@ export function useCallSession() {
   const before = useRef<{ enabled: boolean; captions: boolean; handsFree: boolean } | null>(null);
   const [camera, setCamera] = useState<MediaStream | null>(null);
   const cameraRef = useRef<MediaStream | null>(null);
+  const pendingCamera = useRef<symbol | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
 
   const join = useCallback(() => {
@@ -27,6 +28,7 @@ export function useCallSession() {
   }, []);
 
   const stopCamera = useCallback(() => {
+    pendingCamera.current = null;
     cameraRef.current?.getTracks().forEach((t) => t.stop());
     cameraRef.current = null;
     setCamera(null);
@@ -46,17 +48,25 @@ export function useCallSession() {
   }, [stopCamera]);
 
   const toggleCamera = useCallback(async () => {
-    if (camera) return stopCamera();
+    if (cameraRef.current || pendingCamera.current) return stopCamera();
+    const request = Symbol();
+    pendingCamera.current = request;
     setCameraError(null);
     try {
       // Video only, shown in the user's own tile. Never recorded or sent.
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+      if (pendingCamera.current !== request) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       cameraRef.current = stream;
       setCamera(stream);
     } catch {
-      setCameraError("Couldn't open your camera. Check your browser's camera permission.");
+      if (pendingCamera.current === request) setCameraError("Couldn't open your camera. Check your browser's camera permission.");
+    } finally {
+      if (pendingCamera.current === request) pendingCamera.current = null;
     }
-  }, [camera, stopCamera]);
+  }, [stopCamera]);
 
   // Leaving the page ends the call cleanly (camera off, settings restored).
   const endRef = useRef(end);

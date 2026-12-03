@@ -34,3 +34,16 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Browser regression tests
+
+Build the frontend and run the Playwright suite from this directory.
+
+```sh
+npm ci
+npx playwright install chromium firefox webkit
+npm run build
+npm run test:e2e
+```
+
+The suite uses the production build with mocked API and speech events. It covers
+the guest flows on desktop Chromium, Firefox and WebKit and at a mobile viewport.

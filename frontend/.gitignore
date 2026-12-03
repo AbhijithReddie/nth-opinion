@@ -12,6 +12,10 @@
 
 # testing
 /coverage
+/playwright-report/
+/test-results/
+# Built-in demo files are generated from src/config/rooms.ts.
+/public/replays/*.json
 
 # next.js
 /.next/

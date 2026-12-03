@@ -232,11 +232,13 @@ export function useRoomChat(config: RoomChatConfig, replay?: RoomReplayPlayback)
             break;
           case "message": {
             // Keep "typing..." up for a natural minimum before the message lands.
-            showTyping(event.friend_id);
-            const extra = Math.min(event.text.length * TYPING_MS_PER_CHAR, MAX_EXTRA_TYPING_MS);
-            await wait(typingSince.get(event.friend_id)! + MIN_TYPING_MS + extra - Date.now());
-            if (!alive()) return;
-            stopTyping(event.friend_id);
+            if (!replay || event.friend_id !== "user") {
+              showTyping(event.friend_id);
+              const extra = Math.min(event.text.length * TYPING_MS_PER_CHAR, MAX_EXTRA_TYPING_MS);
+              await wait(typingSince.get(event.friend_id)! + MIN_TYPING_MS + extra - Date.now());
+              if (!alive()) return;
+              stopTyping(event.friend_id);
+            }
             updateItems((prev) => [
               ...prev,
               {
