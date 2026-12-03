@@ -227,7 +227,7 @@ test("debate topic, rounds, live verdict, and reset work together", async ({ pag
   await expect(rounds.getByRole("radio", { name: "1", exact: true })).toBeChecked();
   await page.getByRole("button", { name: "Start Debate" }).click();
   await expect(page.getByRole("button", { name: "Download PDF report" })).toBeVisible();
-  await page.getByRole("button", { name: "New debate", exact: true }).click();
+  await page.getByRole("button", { name: "New debate", exact: true }).first().click();
   await expect(page.getByLabel("What should they debate?")).toHaveValue("");
 });
 
