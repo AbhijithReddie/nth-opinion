@@ -32,6 +32,10 @@ export function TextField({
 }) {
   const mic = useDictateInto({ value, onChange, language: voiceLanguage ?? "english", max });
   const micButton = voiceLanguage ? mic.button : null;
+  function changeText(value: string) {
+    mic.cancel();
+    onChange(value);
+  }
   const common = {
     id,
     value,
@@ -51,11 +55,11 @@ export function TextField({
           <textarea
             {...common}
             rows={rows}
-            onChange={(e) => onChange(e.target.value)}
+            onChange={(e) => changeText(e.target.value)}
             className={`scroll-thin block resize-y py-3 font-mono text-sm leading-relaxed ${micButton ? "pr-14" : ""} ${INPUT_CLASS}`}
           />
         ) : (
-          <input {...common} onChange={(e) => onChange(e.target.value)} className={`h-11 ${micButton ? "pr-12" : ""} ${INPUT_CLASS}`} />
+          <input {...common} onChange={(e) => changeText(e.target.value)} className={`h-11 ${micButton ? "pr-12" : ""} ${INPUT_CLASS}`} />
         )}
         {micButton && <div className={`absolute right-1 ${multiline ? "top-2 right-2" : "top-1"}`}>{micButton}</div>}
       </div>

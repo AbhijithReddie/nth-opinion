@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { usePreferredLanguage } from "@/hooks/useLanguages";
 import { PERSONA_COLOURS } from "@/config/personas";
 import type { Language } from "@/config/roomChats";
@@ -122,6 +122,8 @@ function FriendCard({ friend, children }: { friend: PersonaDraft; children?: Rea
 
 /** Describe someone, preview the generated persona, regenerate or save it. */
 function Builder({ full, onSave }: { full: boolean; onSave: (friend: CustomPersona) => void }) {
+  // Keep the server-rendered form inactive until React can preserve the user's edits.
+  const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false);
   const [description, setDescription] = useState("");
   const [name, setName] = useState("");
   const [relationship, setRelationship] = useState("");
@@ -175,57 +177,59 @@ function Builder({ full, onSave }: { full: boolean; onSave: (friend: CustomPerso
       {full ? (
         <p className="mt-4 rounded-xl bg-sand p-3 text-sm">You have {MAX_FRIENDS} friends, the most this page keeps. Delete one to make room.</p>
       ) : (
-        <form onSubmit={build} noValidate className="mt-5 space-y-5">
-          <div>
-            <TextField
-              id="friend-description"
-              label="Describe them"
-              value={description}
-              onChange={setDescription}
-              placeholder="e.g. My strict but caring dad who always asks if I've eaten"
-              max={LIMITS.description}
-              required
-              multiline
-              rows={3}
-            />
-            <div className="mt-2 flex flex-wrap gap-2" aria-label="Example descriptions">
-              {EXAMPLES.map((example) => (
-                <button
-                  key={example}
-                  type="button"
-                  onClick={() => setDescription(example)}
-                  className="rounded-full border border-line-strong bg-canvas px-3 py-1 text-left text-xs text-ink transition hover:bg-sand focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none"
-                >
-                  {example}
-                </button>
-              ))}
+        <form onSubmit={build} noValidate className="mt-5">
+          <fieldset disabled={!hydrated} className="min-w-0 space-y-5">
+            <div>
+              <TextField
+                id="friend-description"
+                label="Describe them"
+                value={description}
+                onChange={setDescription}
+                placeholder="e.g. My strict but caring dad who always asks if I've eaten"
+                max={LIMITS.description}
+                required
+                multiline
+                rows={3}
+              />
+              <div className="mt-2 flex flex-wrap gap-2" aria-label="Example descriptions">
+                {EXAMPLES.map((example) => (
+                  <button
+                    key={example}
+                    type="button"
+                    onClick={() => setDescription(example)}
+                    className="rounded-full border border-line-strong bg-canvas px-3 py-1 text-left text-xs text-ink transition hover:bg-sand focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none"
+                  >
+                    {example}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <TextField id="friend-name" label="Name (optional)" value={name} onChange={setName} placeholder="e.g. Papa" max={LIMITS.name} required={false} />
-            <TextField
-              id="friend-relationship"
-              label="Relationship (optional)"
-              value={relationship}
-              onChange={setRelationship}
-              placeholder="e.g. dad, cousin, mentor"
-              max={40}
-              required={false}
-            />
-          </div>
-          <LanguagePicker value={language} onChange={setLanguage} />
-          <div className="flex flex-wrap items-center gap-3">
-            <Button type="submit" size="lg" disabled={busy || tooShort}>
-              {busy ? (
-                <>
-                  Building <TypingIndicator label="Building your friend" />
-                </>
-              ) : (
-                "Build my friend"
-              )}
-            </Button>
-            {tooShort && description && <span className="text-sm text-muted">A little more detail, please (10+ characters).</span>}
-          </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <TextField id="friend-name" label="Name (optional)" value={name} onChange={setName} placeholder="e.g. Papa" max={LIMITS.name} required={false} />
+              <TextField
+                id="friend-relationship"
+                label="Relationship (optional)"
+                value={relationship}
+                onChange={setRelationship}
+                placeholder="e.g. dad, cousin, mentor"
+                max={40}
+                required={false}
+              />
+            </div>
+            <LanguagePicker value={language} onChange={setLanguage} />
+            <div className="flex flex-wrap items-center gap-3">
+              <Button type="submit" size="lg" disabled={busy || tooShort}>
+                {busy ? (
+                  <>
+                    Building <TypingIndicator label="Building your friend" />
+                  </>
+                ) : (
+                  "Build my friend"
+                )}
+              </Button>
+              {tooShort && description && <span className="text-sm text-muted">A little more detail, please (10+ characters).</span>}
+            </div>
+          </fieldset>
         </form>
       )}
 
