@@ -4,8 +4,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { ROOMS } from "@/config/rooms";
-import { GITHUB_URL } from "@/config/site";
-import { CloseIcon, GitHubIcon, MenuIcon } from "../icons";
+import { CloseIcon, MenuIcon } from "../icons";
 import { RoomMenuItem } from "./RoomMenuItem";
 
 /**
@@ -125,22 +124,6 @@ export function MobileMenu({ pathname }: { pathname: string }) {
                   >
                     About
                   </Link>
-                  <Link
-                    href="/how-we-test"
-                    onClick={close}
-                    className={linkClass("/how-we-test")}
-                    aria-current={pathname === "/how-we-test" ? "page" : undefined}
-                  >
-                    How we test
-                  </Link>
-                  <a
-                    href={GITHUB_URL}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-base font-semibold text-muted transition hover:bg-sand hover:text-ink focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none"
-                  >
-                    <GitHubIcon className="size-5" /> GitHub
-                  </a>
                 </div>
               </nav>
             </div>

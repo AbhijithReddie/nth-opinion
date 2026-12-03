@@ -176,7 +176,7 @@ export async function generatePersona(input: {
       body: JSON.stringify({ ...input, name: input.name || undefined, relationship: input.relationship || undefined }),
     });
   } catch {
-    throw new StreamError("Can't reach the Nth Opinion server. Make sure the backend is running and try again.", "unreachable");
+    throw new StreamError("Can't reach Nth Opinion right now. Check your internet connection and try again.", "unreachable");
   }
   if (!response.ok) {
     const { detail, code } = await readError(response);

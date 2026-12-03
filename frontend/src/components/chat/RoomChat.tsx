@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import { ROOM_CHATS, type RoomChatId } from "@/config/roomChats";
-import { useBehindTheScenes } from "@/hooks/useBehindTheScenes";
 import { useRoomDemo } from "@/hooks/useRoomDemo";
 import { DOC_LABELS, useRoomDocuments } from "@/lib/documents";
 import { isValidSetup, useRoomChat, type RoomReplayPlayback } from "@/hooks/useRoomChat";
@@ -17,8 +16,7 @@ import { SetupScreen } from "./setup/SetupScreen";
  * (and any reply still loading) underneath, and comes back on "Exit replay".
  */
 export default function RoomChat({ roomId }: { roomId: RoomChatId }) {
-  const [behindTheScenes] = useBehindTheScenes();
-  const chat = useRoomChat(ROOM_CHATS[roomId], undefined, behindTheScenes);
+  const chat = useRoomChat(ROOM_CHATS[roomId]);
   // The example message to pre-fill in the composer after "Try this example" on the setup screen.
   const [draft, setDraft] = useState("");
   const recording = useRoomDemo<RoomReplay>(chat.config.roomId);

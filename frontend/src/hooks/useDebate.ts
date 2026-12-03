@@ -10,7 +10,6 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { DebateError, streamDebate } from "@/lib/api";
 import { playEvents, type DebateReplay, type ReplayClock } from "@/lib/replay";
 import type { SlowState } from "@/lib/sseClient";
-import { applyTrace, EMPTY_TRACE, type TraceState } from "@/lib/trace";
 import type { DebateEvent, Phase, Turn, Verdict } from "@/lib/types";
 
 export interface DebateState {
@@ -20,11 +19,11 @@ export interface DebateState {
   language: string;
   turns: Turn[];
   verdict: Verdict | null;
+  /** The fact-checker's notes, when the backend ran one. */
+  factCheck: string | null;
   error: string | null;
   /** Why it failed (see StreamError), so the UI can offer the demo replay. */
   errorCode: string | null;
-  /** What the "Behind the scenes" panel shows. */
-  trace: TraceState;
 }
 
 type Action =
@@ -40,9 +39,9 @@ const initialState: DebateState = {
   language: "english",
   turns: [],
   verdict: null,
+  factCheck: null,
   error: null,
   errorCode: null,
-  trace: EMPTY_TRACE,
 };
 
 /** Replace the newest turn by `speaker` that is still streaming. */
@@ -80,6 +79,9 @@ function applyEvent(state: DebateState, event: DebateEvent): DebateState {
       return { ...state, turns, phase: lastTurn ? "judging" : "debating" };
     }
 
+    case "fact_check":
+      return { ...state, factCheck: event.notes };
+
     case "judge":
       return {
         ...state,
@@ -96,7 +98,7 @@ function applyEvent(state: DebateState, event: DebateEvent): DebateState {
       return { ...state, phase: "error", error: event.message, errorCode: event.code ?? null };
 
     default:
-      return state; // trace events: handled by applyTrace in the reducer
+      return state;
   }
 }
 
@@ -107,7 +109,7 @@ function reducer(state: DebateState, action: Action): DebateState {
     case "event":
       // Ignore stray events after the debate has ended or been reset.
       if (state.phase === "idle" || state.phase === "error") return state;
-      return { ...applyEvent(state, action.event), trace: applyTrace(state.trace, action.event) };
+      return applyEvent(state, action.event);
     case "fail":
       return state.phase === "error" ? state : { ...state, phase: "error", error: action.message, errorCode: action.code ?? null };
     case "reset":
@@ -120,8 +122,8 @@ export function useDebate() {
   const controllerRef = useRef<AbortController | null>(null);
   const [slow, setSlow] = useState<SlowState>(null);
 
-  /** Start a debate; `behindTheScenes` also streams trace events for the panel. */
-  const start = useCallback(async (topic: string, rounds: number, behindTheScenes = false, language = "english") => {
+  /** Start a debate. */
+  const start = useCallback(async (topic: string, rounds: number, language = "english") => {
     controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
@@ -129,7 +131,7 @@ export function useDebate() {
 
     try {
       const onEvent = (event: DebateEvent) => dispatch({ type: "event", event });
-      await streamDebate(topic, rounds, onEvent, controller.signal, setSlow, behindTheScenes, language);
+      await streamDebate(topic, rounds, onEvent, controller.signal, setSlow, language);
     } catch (err) {
       if (controller.signal.aborted) return; // the user reset or started over; not an error
       dispatch({

@@ -185,9 +185,6 @@ frontend/
   src/hooks/useRoomChat.ts    chat state, SSE pacing, cancel-on-new-message, localStorage
   src/lib/sseClient.ts        shared POST + SSE reader used by the debate and the rooms
   src/lib/replay.ts           demo replay mode: loading recordings, the replay clock, playback
-  src/lib/trace.ts            "Behind the scenes": trace event types and the panel's reducer
-  src/config/flows.ts         each room's agent diagram for the "Behind the scenes" panel
-  src/components/trace/       the "Behind the scenes" panel, diagram, mobile sheet and toggle
   src/components/share/       shareable result cards: the card and the share dialog
   src/components/friends/     My Friends page: persona builder, preview, edit, generated avatars
   src/lib/customPersonas.ts   the user's own personas: storage (localStorage), API client, avatar mapping
@@ -362,6 +359,7 @@ The response is an SSE stream (`text/event-stream`). Each event's `data` is JSON
 | `turn_start` | `{"speaker": "pro" \| "con", "round": 1}`                 |
 | `token`      | `{"speaker": "pro" \| "con", "text": "chunk"}`            |
 | `turn_end`   | `{"speaker", "round", "text"}`: the final text for that turn |
+| `fact_check` | `{"notes": "✓ Pro: ... \n✗ Con: ..."}`: only when `TAVILY_API_KEY` is set and there were claims to check |
 | `judge`      | `{"scores": {"pro": {...}, "con": {...}}, "winner": "pro" \| "con" \| "tie", "memo": "..."}` |
 | `done`       | `{}`                                                      |
 | `error`      | `{"message": "...", "code": "quota_exhausted"}` (or `"model_unavailable"`) |
@@ -583,43 +581,9 @@ setup fields (a recording whose setup no longer fits the room is not offered).
 
 ## Behind the scenes mode
 
-Every room has a "Behind the scenes" toggle (the eye button in its header;
-the Debate Arena has it under the page title and in the debate header). It
-is remembered in localStorage. When it's on, the room shows how its agents
-work in real time: a side panel next to the conversation on wide screens, a
-sheet docked above the composer (or at the bottom of the page) on phones,
-which expands and collapses.
-
-- **Live flow diagram**: the room's graph, built from `flow` in
-  `config/rooms.ts` by `config/flows.ts`. Room-engine rooms show safety check
-  -> director -> each persona (with their avatar) -> your turn, with arrows
-  back to the director; the Debate Arena shows Pro <-> Con for the rounds,
-  then the Judge. The running node pulses, the latest arrow animates, and
-  every node shows how long it last took. Motion stops for people who
-  prefer reduced motion.
-- **Decision timeline**: each director decision, newest first, with the
-  persona, the action, a short plain-language reason and the time it took,
-  plus the safety mode ("Supportive mode on" after a crisis message). The
-  Debate Arena lists its steps instead.
-- **Turn stats**: messages, reactions, node runs and the agents' working time
-  for the current turn.
-
-**How it works.** With the toggle on, requests include
-`"behind_the_scenes": true` and the SSE stream gains four events:
-
-| Event               | Data                                                                 |
-| ------------------- | -------------------------------------------------------------------- |
-| `node_start`        | `{"node", "label"}` (+ `"round"` for Pro and Con)                    |
-| `node_end`          | `{"node", "duration_ms"}`                                            |
-| `director_decision` | `{"action": "speak" \| "react" \| "end", "persona_id", "reply_to", "reason"}` |
-| `safety_check`      | `{"mode": "normal" \| "supportive"}`                                  |
-
-Node names are `safety_check`, `director`, `persona:<id>` and `your_turn` in
-the rooms, and `pro`, `con` and `judge` in the Debate Arena. The reason is
-the director's own short explanation (at most about 20 words), or a fixed
-sentence when the turn-taking rules changed its choice. Trace events never
-include prompts, persona instructions, model output beyond the chat itself,
-keys or error details. Without the flag, nothing is sent and nothing changes.
+The API can still stream trace events (send `"behind_the_scenes": true` with a
+debate or room message) for debugging and evaluations. The website does not
+request or show them: it is built for end users.
 
 ## Build your own friend and cross-room guests
 
@@ -880,9 +844,8 @@ python -m evals.run --suite all --delay 8    # wait longer between AI calls (rat
   which models actually answered.
 - After a run, a summary per suite (headline score, metrics, sample size,
   pass/fail counts, date, models, and 2-3 example cases) is merged into
-  `frontend/public/evals/latest.json`, so suites can be run on different
-  days. The **How we test** page (`/how-we-test`) shows it, and shows "Not run
-  yet" for suites without results. Commit the updated file to publish them.
+  `backend/evals/results/latest.json`, so suites can be run on different
+  days.
 
 ## Staying within the Gemini quota
 

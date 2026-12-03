@@ -1,10 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { buildFlow } from "@/config/flows";
 import { resolvePersona } from "@/config/roomChats";
-import { getRoom } from "@/config/rooms";
-import { useBehindTheScenes, useWideScreen } from "@/hooks/useBehindTheScenes";
 import { useReadAloud } from "@/hooks/useReadAloud";
 import { useCallSession } from "@/hooks/useCallSession";
 import { useConversationSave } from "@/hooks/useConversationSave";
@@ -18,7 +15,6 @@ import { offersReplay } from "@/lib/replay";
 import type { SpeakRequest } from "@/lib/voice/player";
 import { CloseIcon, RefreshIcon } from "../icons";
 import { DemoNotice, slowNoticeKind } from "../replay/DemoNotice";
-import { TracePanel, TraceSheet, type TracePanelProps } from "../trace/TracePanel";
 import { CaptionsBar } from "../voice/VoiceOutput";
 import { Avatar } from "./Avatar";
 import { ChatHeader } from "./ChatHeader";
@@ -33,8 +29,6 @@ import { SafetyBanner } from "./SafetyBanner";
  * `initialDraft` pre-fills the composer, e.g. after "Try this example" on the setup screen.
  * `onWatchDemo` (rooms with a recording) offers the demo replay when the AI is slow or unavailable.
  * `replayBar` turns this into a replay: the controls replace the composer and the chat menu.
- * With "Behind the scenes" on, the agents' live trace sits beside the chat (a docked
- * sheet above the composer on phones), so the conversation stays usable.
  * The header's Chat / Call switch shows the same conversation as a group video call
  * (components/call/CallView.tsx); both views share `chat`, so nothing is lost.
  */
@@ -44,15 +38,12 @@ export function ChatScreen({
   initialDraft = "",
   onWatchDemo,
   replayBar,
-  traceUnavailable = false,
 }: {
   chat: RoomChatController;
   setup: RoomSetup;
   initialDraft?: string;
   onWatchDemo?: () => void;
   replayBar?: ReactNode;
-  /** A replay recorded without trace events. */
-  traceUnavailable?: boolean;
 }) {
   const { config } = chat;
   // Rooms with modes get a button that switches to the next mode (Roast -> Toast -> Roast...).
@@ -65,24 +56,17 @@ export function ChatScreen({
     if (window.confirm("Clear this chat? Your setup stays, the messages are deleted.")) chat.clearChat();
   }
 
-  const [behindTheScenes, setBehindTheScenes] = useBehindTheScenes();
-  const wide = useWideScreen();
-  const trace: TracePanelProps = {
-    flow: buildFlow(getRoom(config.roomId).flow, [...setup.participants, ...(setup.guests ?? []).map((g) => ({ ...g, guest: true }))]),
-    trace: chat.trace,
-    running: chat.replying,
-    unavailable: traceUnavailable,
-    persona: (id) => resolvePersona(config, setup, id),
-    nameOf: (id) =>
+  const people = {
+    persona: (id: string) => resolvePersona(config, setup, id),
+    nameOf: (id: string) =>
       [...setup.participants, ...(setup.guests ?? [])].find((p) => p.id === id)?.name ?? resolvePersona(config, setup, id)?.name ?? "Someone",
-    onClose: () => setBehindTheScenes(false),
   };
 
   // Read new replies aloud (when that's on): persona messages and the support banner, never reactions.
   const readable = useMemo<SpeakRequest[]>(() => {
     const requests: SpeakRequest[] = chat.items.flatMap((item) =>
       item.kind === "message" && item.sender !== "user"
-        ? [{ key: item.id, speakerId: item.sender, speakerName: trace.nameOf(item.sender), text: item.text, language: setup.language, emotion: item.emotion }]
+        ? [{ key: item.id, speakerId: item.sender, speakerName: people.nameOf(item.sender), text: item.text, language: setup.language, emotion: item.emotion }]
         : [],
     );
     if (chat.safety) requests.push({ key: `safety:${chat.safety}`, speakerId: "system", speakerName: "Support", text: chat.safety });
@@ -159,7 +143,7 @@ export function ChatScreen({
         userTexts: chat.items.flatMap((item) => (item.kind === "message" && item.sender === "user" ? [item.text] : [])),
       }}
     >
-      <div className={behindTheScenes && wide ? "mx-auto flex w-full max-w-6xl" : "contents"}>
+      <div className="contents">
         <div className={`mx-auto flex h-[calc(100dvh-65px)] w-full min-w-0 flex-col overflow-hidden chat-paper sm:border-x sm:border-line sm:shadow-soft ${inCall ? "max-w-6xl" : "max-w-3xl"}`}>
           <ChatHeader
             typing={chat.typing}
@@ -181,13 +165,11 @@ export function ChatScreen({
               <CallView
                 chat={chat}
                 setup={setup}
-                persona={trace.persona}
-                nameOf={trace.nameOf}
+                persona={people.persona}
+                nameOf={people.nameOf}
                 replay={!!replayBar}
                 camera={{ stream: call.camera, error: call.cameraError, onToggle: call.toggleCamera, onClearError: call.clearCameraError }}
-                behindTheScenes={{ on: behindTheScenes, onToggle: () => setBehindTheScenes(!behindTheScenes) }}
                 extraControls={callControls}
-                traceSheet={behindTheScenes && !wide ? <TraceSheet {...trace} /> : null}
                 onSwitchToChat={() => setView("chat")}
                 onEnd={() => {
                   call.end();
@@ -199,7 +181,7 @@ export function ChatScreen({
                 title={setup.title}
                 modeName={scene.name}
                 people={everyone.flatMap((p) => {
-                  const meta = trace.persona(p.id);
+                  const meta = people.persona(p.id);
                   return meta ? [{ ...meta, name: p.name }] : [];
                 })}
                 onJoin={call.join}
@@ -223,7 +205,6 @@ export function ChatScreen({
               </div>
             ))}
           {!chat.error && slowNotice && <DemoNotice kind={slowNotice} onWatch={onWatchDemo} className="mx-3 mb-2 sm:mx-4" />}
-          {behindTheScenes && !wide && <TraceSheet {...trace} />}
           <CaptionsBar avatar={speakerAvatar} />
 
           {!replayBar && (
@@ -251,11 +232,6 @@ export function ChatScreen({
           {/* One place for both views, so switching never remounts it (it holds the pause state). */}
           {replayBar}
         </div>
-        {behindTheScenes && wide && (
-          <aside className="h-[calc(100dvh-65px)] w-88 shrink-0 overflow-y-auto border-r border-line bg-surface">
-            <TracePanel {...trace} />
-          </aside>
-        )}
       </div>
     </RoomProvider>
   );

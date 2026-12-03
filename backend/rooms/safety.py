@@ -10,13 +10,22 @@ The classifier is an LLM call with structured output, so it understands
 context and slang. If that call fails for any reason other than the model
 being busy, a conservative keyword check is used instead, so a crisis is
 never missed just because the classifier broke.
+
+The check is a small LangGraph sub-graph, compiled once and reused by every
+room (the room graph calls it from its safety_check node):
+
+    START -> llm_check -> keyword_check -> END
+
+* llm_check     : the structured-output classifier (or a note that it failed)
+* keyword_check : the crisis-phrase check, which always has the final say
 """
 
 import logging
 import re
-from typing import Literal
+from typing import Literal, TypedDict
 
 from langchain_core.messages import HumanMessage, SystemMessage
+from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
 
 from llm import DIRECTOR_MODEL_NAME, ModelBusyError, invoke
@@ -89,18 +98,24 @@ def keyword_crisis(text: str) -> bool:
     return bool(_CRISIS_PATTERNS.search(text))
 
 
-async def classify_message(latest: str, context: list[str]) -> bool:
-    """Return True if the user's latest message looks like a crisis.
+# ===========================================================================
+# Safety sub-graph
+# ===========================================================================
+class SafetyState(TypedDict, total=False):
+    latest: str  # the user's latest message
+    context: list[str]  # a few earlier lines ("Name: text")
+    category: Literal["normal", "crisis"] | None  # the classifier's answer (None if it failed)
+    crisis: bool  # the final decision
 
-    `context` is a few earlier lines of the conversation ("Name: text"), so
-    short replies like "yeah, I mean it" are understood.
-    """
-    recent = "\n".join(context[-6:]) or "(no earlier messages)"
+
+async def llm_check_node(state: SafetyState) -> dict:
+    """Ask the LLM classifier. If it breaks (but isn't just busy), leave the decision to the keyword check."""
+    recent = "\n".join(state["context"][-6:]) or "(no earlier messages)"
     try:
         result: SafetyCheck = await invoke(
             [
                 SystemMessage(content=_CLASSIFIER_PROMPT),
-                HumanMessage(content=f"Earlier messages:\n{recent}\n\nUser's latest message:\n{latest}"),
+                HumanMessage(content=f"Earlier messages:\n{recent}\n\nUser's latest message:\n{state['latest']}"),
             ],
             temperature=0,
             schema=SafetyCheck,
@@ -113,8 +128,37 @@ async def classify_message(latest: str, context: list[str]) -> bool:
         raise
     except Exception:
         logger.exception("Safety classifier failed; using keyword check")
-        return keyword_crisis(latest)
+        return {"category": None}
 
     logger.info("Safety check: %s (%s)", result.category, result.reason)
-    # Belt and braces: a clear crisis phrase always counts, even if the model said normal.
-    return result.category == "crisis" or keyword_crisis(latest)
+    return {"category": result.category}
+
+
+def keyword_check_node(state: SafetyState) -> dict:
+    """Final decision. Belt and braces: a clear crisis phrase always counts, even if the model said normal."""
+    crisis = state.get("category") == "crisis" or keyword_crisis(state["latest"])
+    return {"crisis": crisis}
+
+
+def build_safety_graph():
+    builder = StateGraph(SafetyState)
+    builder.add_node("llm_check", llm_check_node)
+    builder.add_node("keyword_check", keyword_check_node)
+
+    builder.add_edge(START, "llm_check")
+    builder.add_edge("llm_check", "keyword_check")
+    builder.add_edge("keyword_check", END)
+    return builder.compile()
+
+
+safety_graph = build_safety_graph()
+
+
+async def classify_message(latest: str, context: list[str]) -> bool:
+    """Return True if the user's latest message looks like a crisis (runs the safety sub-graph).
+
+    `context` is a few earlier lines of the conversation ("Name: text"), so
+    short replies like "yeah, I mean it" are understood.
+    """
+    result = await safety_graph.ainvoke({"latest": latest, "context": context})
+    return result["crisis"]

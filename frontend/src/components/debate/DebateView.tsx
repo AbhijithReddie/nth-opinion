@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DEBATERS } from "@/config/personas";
-import { useBehindTheScenes } from "@/hooks/useBehindTheScenes";
 import { useCallSession } from "@/hooks/useCallSession";
 import { sceneFor } from "@/lib/call/scenes";
 import { JoinCall } from "../call/JoinCall";
@@ -19,6 +18,7 @@ import { DemoNotice } from "../replay/DemoNotice";
 import { DownloadReportButton } from "../share/DownloadReportButton";
 import { ShareButton } from "../share/ShareDialog";
 import { DecisionMemo } from "./DecisionMemo";
+import { FactCheckCard } from "./FactCheckCard";
 import { JudgeDeliberating } from "./JudgeDeliberating";
 import { NewDebateButton } from "./NewDebateButton";
 import { Scorecard } from "./Scorecard";
@@ -62,7 +62,7 @@ function nextTurn(turns: Turn[]): { speaker: Speaker; round: number } {
 
 /** The live debate: topic, Pro/Con turns round by round, then the judge's verdict. */
 export function DebateView({ state, onNewDebate, onRetry, onWatchDemo, demo = false }: DebateViewProps) {
-  const { phase, topic, rounds, turns, verdict, error } = state;
+  const { phase, topic, rounds, turns, verdict, factCheck, error } = state;
   const verdictRef = useRef<HTMLDivElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
   // Read each finished speech and the memo aloud, when that's on (also for demo replays).
@@ -72,7 +72,6 @@ export function DebateView({ state, onNewDebate, onRetry, onWatchDemo, demo = fa
   // Arena or Stage mode (a video-call view of the same debate).
   const [view, setView] = useState<"chat" | "call">("chat");
   const stage = useCallSession();
-  const [behindTheScenes, setBehindTheScenes] = useBehindTheScenes();
   const onStage = view === "call" && stage.joined;
 
   // Bring the arena into view when a debate starts, and the verdict when it lands (not over the stage).
@@ -111,7 +110,6 @@ export function DebateView({ state, onNewDebate, onRetry, onWatchDemo, demo = fa
         (stage.joined ? (
           <StageView
             state={state}
-            behindTheScenes={{ on: behindTheScenes, onToggle: () => setBehindTheScenes(!behindTheScenes) }}
             onSwitch={() => setView("chat")}
             onEnd={() => {
               stage.end();
@@ -145,6 +143,8 @@ export function DebateView({ state, onNewDebate, onRetry, onWatchDemo, demo = fa
           </div>
         ))}
       </div>
+
+      {factCheck && view === "chat" && <FactCheckCard notes={factCheck} />}
 
       {phase === "judging" && view === "chat" && <JudgeDeliberating />}
 

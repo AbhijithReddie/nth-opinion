@@ -33,9 +33,7 @@ export function CallView({
   nameOf,
   replay,
   camera,
-  behindTheScenes,
   extraControls,
-  traceSheet,
   onSwitchToChat,
   onEnd,
 }: {
@@ -46,11 +44,8 @@ export function CallView({
   /** Demo replays: no mic, typing or camera (the replay controls sit below the call). */
   replay?: boolean;
   camera: { stream: MediaStream | null; error: string | null; onToggle: () => void; onClearError: () => void };
-  behindTheScenes: { on: boolean; onToggle: () => void };
   /** The room's summary and mode buttons. */
   extraControls?: ReactNode;
-  /** The docked "Behind the scenes" sheet on small screens. */
-  traceSheet?: ReactNode;
   onSwitchToChat: () => void;
   onEnd: () => void;
 }) {
@@ -217,7 +212,6 @@ export function CallView({
           </div>
         )
       )}
-      {traceSheet}
 
       {!replay && (
         <form onSubmit={send} className="flex items-center gap-2 border-t border-line bg-surface/95 px-3 py-2">
@@ -241,7 +235,6 @@ export function CallView({
         mic={mic}
         handsFree={micSupported ? { on: handsFree, onChange: setHandsFree } : undefined}
         camera={replay ? undefined : { on: !!camera.stream, onToggle: camera.onToggle }}
-        behindTheScenes={behindTheScenes}
         switchLabel="Switch to chat"
         onSwitch={onSwitchToChat}
         onEnd={onEnd}

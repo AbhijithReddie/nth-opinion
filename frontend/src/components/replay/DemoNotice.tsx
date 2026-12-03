@@ -4,7 +4,7 @@ import { PlayIcon } from "../icons";
 import { Button } from "../ui/Button";
 
 const TEXT = {
-  waking: "Waking up the server (free hosting can take up to a minute)...",
+  waking: "Getting the room ready, this can take up to a minute...",
   offer: "The AI is taking a break, watch a real conversation instead.",
 };
 
@@ -19,7 +19,7 @@ export function slowNoticeKind(slow: SlowState, hasDemo: boolean): DemoNoticeKin
   return slow?.waking ? "waking" : null;
 }
 
-/** "Waking up the server" or "The AI is taking a break", with a button to watch the demo replay instead. */
+/** "Getting the room ready" or "The AI is taking a break", with a button to watch the demo replay instead. */
 export function DemoNotice({
   kind,
   onWatch,

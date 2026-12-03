@@ -5,7 +5,6 @@
 
 import type { Language } from "@/config/roomChats";
 import type { CustomPersona } from "./customPersonas";
-import type { TraceEvent } from "./trace";
 
 export interface RoomParticipant {
   id: string;
@@ -147,7 +146,6 @@ export type ChatItem = ChatMessage | SummaryItem | ModeItem;
 
 /** One SSE event from the room, already JSON-decoded. */
 export type RoomEvent =
-  | TraceEvent
   | { type: "typing"; friend_id: string }
   | { type: "message"; id: string; friend_id: string; text: string; reply_to: string | null; mentions: string[]; emotion?: Emotion }
   | { type: "reaction"; friend_id: string; message_id: string; emoji: string }

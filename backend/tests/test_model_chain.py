@@ -26,7 +26,7 @@ def chain(monkeypatch):
     behaviour: dict[str, list] = {}
     requests: list[str] = []
 
-    async def fake_invoke_model(model, messages, temperature, schema, config):
+    async def fake_invoke_model(model, messages, temperature, schema, config, tools=None):
         requests.append(model)
         outcome = behaviour.get(model, ["ok"]).pop(0) if behaviour.get(model) else f"answer from {model}"
         if isinstance(outcome, BaseException):
@@ -163,7 +163,7 @@ class FakeGemini(llm._Gemini):
         self._levels = ["minimal", "low", None]
         self.requests: list[str | None] = []
 
-    def llm(self, temperature, schema):
+    def llm(self, temperature, schema, tools=None):
         level = self.thinking_level
         model = self
 

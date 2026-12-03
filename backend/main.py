@@ -26,6 +26,7 @@ SSE events sent by /api/debate (each `data:` field is JSON):
     turn_start  {"speaker", "round"}
     token       {"speaker", "text"}            one chunk of the LLM output
     turn_end    {"speaker", "round", "text"}   final text (word limit applied)
+    fact_check  {"notes"}                      only with TAVILY_API_KEY, and only if there are notes
     judge       {"scores", "winner", "memo"}
     done        {}
     error       {"message", "code"}            safe, user-facing message only (codes below)
@@ -369,6 +370,8 @@ async def _debate_events(topic: str, rounds: int, trace: bool = False, language:
                             if node == "pro":
                                 pro_turns_done += 1
                         speaker = None
+                    elif node == "fact_check" and changes.get("fact_check"):
+                        yield _sse("fact_check", {"notes": changes["fact_check"]})
                     elif node == "judge":
                         yield _sse(
                             "judge",

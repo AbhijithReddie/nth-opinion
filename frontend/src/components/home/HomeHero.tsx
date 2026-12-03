@@ -23,8 +23,8 @@ export function HomeHero() {
         </p>
         <p className="mt-4 font-display text-lg font-medium text-balance text-ink sm:text-xl">{SITE_EXPLAINER}</p>
         <p className="mx-auto mt-3 max-w-xl text-base text-pretty text-muted sm:text-lg lg:mx-0">
-          Bring a problem, a decision or a hot take. A room of AI personas with very different personalities talks it
-          through with you, and a director agent decides who speaks next.
+          Bring a problem, a decision or a hot take. A room of AI friends with very different personalities talks it
+          through with you, like asking your whole group at once.
         </p>
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start">
           <ButtonLink href="/rooms/group-chat" size="lg" className="w-full sm:w-auto">

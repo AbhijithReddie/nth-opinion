@@ -13,7 +13,7 @@ Shared plumbing for the evaluation suites.
 * run_cases(): runs a suite's cases as a LangSmith experiment on a synced
   dataset when LangSmith is configured, or locally otherwise, with the same
   evaluator functions either way.
-* Results are merged into frontend/public/evals/latest.json for the
+* Results are merged into backend/evals/results/latest.json for the
   "How we test" page.
 
 Only synthetic cases from evals/datasets/ and the made-up documents in
@@ -44,7 +44,7 @@ from rooms import get_room, stream_turn
 BACKEND = Path(__file__).resolve().parent.parent
 DATASETS = Path(__file__).resolve().parent / "datasets"
 SAMPLES = BACKEND / "samples"
-RESULTS_FILE = BACKEND.parent / "frontend" / "public" / "evals" / "latest.json"
+RESULTS_FILE = BACKEND / "evals" / "results" / "latest.json"
 
 # The judge: JUDGE_MODEL, else the fallback model, else (with a warning in the summary) the tested model itself.
 JUDGE_MODEL = os.getenv("JUDGE_MODEL", "").strip() or llm.FALLBACK_MODEL_NAME or llm.MODEL_NAME

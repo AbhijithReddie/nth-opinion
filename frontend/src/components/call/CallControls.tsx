@@ -3,7 +3,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useVoice } from "@/hooks/useVoice";
 import { SPEEDS, voice } from "@/lib/voice/player";
-import { CameraIcon, CaptionsIcon, ChatBubbleIcon, EyeIcon, HandsFreeIcon, MicIcon, PhoneOffIcon, SpeakerIcon, SpeakerOffIcon } from "../icons";
+import { CameraIcon, CaptionsIcon, ChatBubbleIcon, HandsFreeIcon, MicIcon, PhoneOffIcon, SpeakerIcon, SpeakerOffIcon } from "../icons";
 import { CAMERA_NOTE } from "./YouTile";
 
 const round = "relative grid size-11 shrink-0 place-items-center rounded-full border transition focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none active:scale-95";
@@ -33,7 +33,6 @@ export function CallControls({
   mic,
   handsFree,
   camera,
-  behindTheScenes,
   switchLabel,
   onSwitch,
   onEnd,
@@ -43,7 +42,6 @@ export function CallControls({
   mic?: MicControl;
   handsFree?: { on: boolean; onChange: (on: boolean) => void };
   camera?: { on: boolean; onToggle: () => void };
-  behindTheScenes: { on: boolean; onToggle: () => void };
   switchLabel: string;
   onSwitch: () => void;
   onEnd: () => void;
@@ -129,9 +127,6 @@ export function CallControls({
           <CameraIcon className="size-5" />
         </Control>
       )}
-      <Control label="Behind the scenes" tip="Behind the scenes: what the agents are doing" on={behindTheScenes.on} onClick={behindTheScenes.onToggle}>
-        <EyeIcon className="size-5" />
-      </Control>
       {extra}
       <button
         type="button"

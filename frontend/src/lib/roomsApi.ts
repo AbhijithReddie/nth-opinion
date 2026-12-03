@@ -21,16 +21,15 @@ import type {
 import { toWire } from "./customPersonas";
 import { documentsForRequest } from "./documents";
 import { API_URL, readError, StreamError, streamSse, type SlowState } from "./sseClient";
-import { TRACE_EVENT_TYPES } from "./trace";
 
 /** The backend only looks at the last 40 messages, so there's no point sending more. */
 const HISTORY_LIMIT = 40;
 const SUMMARY_TIMEOUT_MS = 90_000;
 
-const EVENT_TYPES = new Set(["typing", "message", "reaction", "safety", "mode", "your_turn", "error", ...TRACE_EVENT_TYPES]);
+const EVENT_TYPES = new Set(["typing", "message", "reaction", "safety", "mode", "your_turn", "error"]);
 const FINAL_EVENTS = new Set(["your_turn", "error"]);
 
-const UNREACHABLE = "Can't reach the Nth Opinion server. Make sure the backend is running and try again.";
+const UNREACHABLE = "Can't reach Nth Opinion right now. Check your internet connection and try again.";
 
 /** The parts of every request that describe the room: history, cast, language and context. */
 function roomBody(config: RoomChatConfig, setup: RoomSetup, items: ChatItem[]) {
@@ -59,7 +58,7 @@ function httpMessage(status: number, detail: string | undefined, what: "message"
   if (status === 503) return detail ?? "The AI is busy right now, please try again in a minute.";
   return what === "summary"
     ? `Couldn't wrap this up right now (error ${status}). Please try again.`
-    : `The room's server ran into a problem (error ${status}). Please try again.`;
+    : `Something went wrong in the room (error ${status}). Please try again.`;
 }
 
 export async function streamRoomMessage(
@@ -72,13 +71,11 @@ export async function streamRoomMessage(
   onEvent: (event: RoomEvent) => void,
   signal: AbortSignal,
   onSlow?: (slow: SlowState) => void,
-  /** Also stream trace events for the "Behind the scenes" panel. */
-  behindTheScenes = false,
 ): Promise<void> {
   const body = { ...roomBody(config, setup, history), message: message.text, message_id: message.id, mode };
   await streamSse<RoomEvent>({
     path: `/api/rooms/${config.roomId}/message`,
-    body: behindTheScenes ? { ...body, behind_the_scenes: true } : body,
+    body,
     eventTypes: EVENT_TYPES,
     finalEvents: FINAL_EVENTS,
     onEvent,

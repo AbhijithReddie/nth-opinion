@@ -2,10 +2,7 @@
 
 import { voice } from "@/lib/voice/player";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { buildFlow } from "@/config/flows";
-import { DEBATERS } from "@/config/personas";
 import { getRoom } from "@/config/rooms";
-import { useBehindTheScenes, useWideScreen } from "@/hooks/useBehindTheScenes";
 import { useDebate } from "@/hooks/useDebate";
 import { useRoomDemo } from "@/hooks/useRoomDemo";
 import { offersReplay, ReplayClock, type DebateReplay } from "@/lib/replay";
@@ -15,14 +12,11 @@ import { DebateForm } from "./landing/DebateForm";
 import { Hero } from "./landing/Hero";
 import { DemoNotice, slowNoticeKind } from "./replay/DemoNotice";
 import { ReplayBar } from "./replay/ReplayBar";
-import { TracePanel, TraceSheet, type TracePanelProps } from "./trace/TracePanel";
 
 /**
  * The interactive part of the page: landing form on top, live debate below.
  * "Watch a demo" plays the recorded debate in a second useDebate, so a live
  * debate that is still starting (e.g. the server waking up) keeps going underneath.
- * "Behind the scenes" adds the agents' live trace: a sticky side panel on wide
- * screens, a sheet docked at the bottom on phones.
  */
 export function Arena() {
   const { state, running, slow, start, reset } = useDebate();
@@ -33,12 +27,9 @@ export function Arena() {
   // Bumped on "New debate" (or "Try this example") to remount the form with a fresh topic.
   const [form, setForm] = useState({ key: 0, topic: "" });
   const room = getRoom("debate");
-  const [behindTheScenes, setBehindTheScenes] = useBehindTheScenes();
-  const wide = useWideScreen();
-  // The panel asks the server for trace events, so the choice is read when a debate starts.
   const startDebate = (topic: string, rounds: number, language = "english") => {
     voice.stop(); // starting a debate stops anything being read aloud
-    start(topic, rounds, behindTheScenes, language);
+    start(topic, rounds, language);
   };
 
   // Errors before the first turn (rate limit, server down, bad input) belong next to the form.
@@ -81,19 +72,6 @@ export function Arena() {
   if (earlyError && offerOnError) notice = <DemoNotice kind="offer" onWatch={offerOnError} />;
   else if (slowNotice) notice = <DemoNotice kind={slowNotice} onWatch={watchDemo} />;
 
-  // The panel follows whichever debate is on screen: the demo replay or the live one.
-  const shown = clock ? demo.state : state;
-  const tracePanel: TracePanelProps = {
-    flow: buildFlow(room.flow, DEBATERS),
-    trace: shown.trace,
-    running: ["connecting", "debating", "judging"].includes(shown.phase),
-    // Recordings made before "Behind the scenes" existed have no trace events.
-    unavailable: !!clock && !recording?.events.some((e) => e.event === "node_start"),
-    persona: (id) => DEBATERS.find((p) => p.id === id),
-    nameOf: (id) => DEBATERS.find((p) => p.id === id)?.name ?? id,
-    onClose: () => setBehindTheScenes(false),
-  };
-
   function newDebate() {
     reset();
     setForm((f) => ({ key: f.key + 1, topic: "" }));
@@ -109,9 +87,8 @@ export function Arena() {
     requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
   }
 
-  const panelClass = behindTheScenes ? (wide ? "grid grid-cols-[minmax(0,1fr)_20rem] gap-8" : "pb-16") : "";
   return (
-    <div className={panelClass}>
+    <div>
       <div className="min-w-0">
         {clock && (
           <>
@@ -156,14 +133,6 @@ export function Arena() {
           )}
         </div>
       </div>
-      {behindTheScenes &&
-        (wide ? (
-          <aside className="sticky top-20 max-h-[calc(100dvh-6rem)] self-start overflow-y-auto rounded-3xl border border-line bg-surface shadow-soft">
-            <TracePanel {...tracePanel} />
-          </aside>
-        ) : (
-          <TraceSheet {...tracePanel} className="fixed inset-x-0 bottom-0 z-30 shadow-lift" />
-        ))}
     </div>
   );
 }

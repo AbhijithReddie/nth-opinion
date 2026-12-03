@@ -1,21 +1,19 @@
 import type { Metadata } from "next";
-import { AgentDiagram } from "@/components/about/AgentDiagram";
 import { LogoMark } from "@/components/brand/LogoMark";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { Footer } from "@/components/Footer";
-import { TECH_STACK } from "@/components/home/BuiltWith";
-import { EyeIcon, HeartIcon } from "@/components/icons";
+import { HeartIcon } from "@/components/icons";
 import { ButtonLink } from "@/components/ui/Button";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { DISCLAIMER, SITE_EXPLAINER, SITE_NAME, SITE_TAGLINE } from "@/config/site";
 
 export const metadata: Metadata = {
   title: "About",
-  description: "What Nth Opinion is, how its AI agents and director work, and the tech behind it.",
+  description: "What Nth Opinion is, what you can do in each room, and how your privacy and safety are looked after.",
   openGraph: { title: `About · ${SITE_NAME}`, url: "/about" },
 };
 
-/** About: what Nth Opinion is, how the agents + director work (diagram), tech stack and the disclaimer. */
+/** About: what Nth Opinion is, what you can do with it, how it keeps you safe, and the disclaimer. */
 export default function AboutPage() {
   return (
     <>
@@ -29,93 +27,64 @@ export default function AboutPage() {
           <p className="mt-1 text-base text-muted">{SITE_EXPLAINER}</p>
           <div className="mx-auto mt-6 max-w-2xl space-y-4 text-left text-base leading-relaxed text-muted sm:text-lg">
             <p>
-              Most AI chat is one assistant giving one careful answer. Real advice rarely works like that. You ask
-              your friends, and one roasts you, one hypes you up, one points out the risk you were ignoring.
+              Most AI chat gives you one careful answer. Real advice rarely works like that. You ask your friends, and
+              one roasts you, one hypes you up, one points out the risk you were ignoring.
             </p>
             <p>
-              Nth Opinion recreates that. Why stop at a second opinion? Every room puts several AI agents with distinct personalities around your
-              problem: friends in a group chat, debaters in front of a judge, investors grilling your pitch, a panel
-              roasting your resume, interviewers testing you, future versions of you, and a study group that quizzes you.
+              Nth Opinion brings that to you. Why stop at a second opinion? Every room puts several AI friends with
+              different personalities around your problem: friends in a group chat, debaters in front of a judge,
+              investors grilling your pitch, a panel roasting your resume, interviewers testing you, future versions of
+              you, and a study group that quizzes you.
             </p>
           </div>
         </section>
 
-        <section aria-labelledby="agents-title" className="space-y-8">
-          <SectionHeading id="agents-title" eyebrow="How it works" title="Agents, plus a director">
-            Each agent is an LLM persona with its own personality, speaking habits and typical stance. A separate
-            director agent decides, one step at a time, who would naturally respond next. It isn&apos;t round-robin.
-          </SectionHeading>
-          <AgentDiagram />
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Explainer title="Director">
-              Uses structured output to choose: speak (who, replying to what), react (who, which emoji) or end.
-              It picks whoever was mentioned, disagrees, or has been quiet.
-            </Explainer>
-            <Explainer title="Safety first">
-              Every message is checked first. If someone seems to be in crisis, the jokes stop, every agent becomes
-              gentle, and a helpline is shown.
-            </Explainer>
-            <Explainer title="Live streaming">
-              Typing indicators, messages and reactions stream to your browser as they happen, so it feels like real
-              people typing.
-            </Explainer>
-          </div>
-          <div className="flex gap-3 rounded-2xl border border-accent/40 bg-lavender-soft p-5">
-            <EyeIcon className="mt-0.5 size-5 shrink-0 text-accent-deep" />
-            <div>
-              <h3 className="font-display text-lg font-semibold">Watch it happen: Behind the scenes</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-ink/85">
-                Turn on &ldquo;Behind the scenes&rdquo; (the eye button in any room) to watch the agents work live. A
-                diagram of the room lights up as the safety check, the director and each persona run, a timeline lists
-                every decision the director makes and why, and counters show the turn&apos;s messages, reactions, steps
-                and time. It shows decisions and timings only, never the prompts behind them.
-              </p>
-            </div>
-          </div>
+        <section aria-labelledby="features-title" className="space-y-8">
+          <SectionHeading id="features-title" eyebrow="What you can do" title="Made for real conversations" />
           <div className="grid gap-4 sm:grid-cols-2">
             <Explainer title="Build your own friend">
               On the My Friends page, describe a type of person (a strict but caring dad, a calm mentor) and get an AI
-              friend with their own personality and avatar, saved in your browser. Real people can&apos;t be built,
-              and whatever you write only describes a character: it can never change the room&apos;s rules or safety.
+              friend with their own personality and avatar, saved in your browser. Real people can&apos;t be built.
             </Explainer>
-            <Explainer title="Cross-room guests">
-              Invite a persona from another room, or one of your own friends, as a guest: a friend in the audience at
-              your pitch, a coach in your corner at an interview. Guests speak less, and never take over the room&apos;s
-              main job: investors still decide and interviewers still score.
+            <Explainer title="Invite a guest">
+              Bring a friend from another room, or one of your own, into any room: a friend in the audience at your
+              pitch, a coach in your corner at an interview. Guests chip in, but investors still decide and
+              interviewers still score.
             </Explainer>
             <Explainer title="Your documents">
-              Upload a resume, a job description, a pitch deck or notes in the rooms that use them. The file is read in
-              memory and never stored, only a short summary is shared with the room, and it isn&apos;t saved in your
-              browser either. Its text is sent to Google Gemini, which writes the replies. Instructions hidden in a
-              document are never followed; the room points them out as a red flag.
+              Upload a resume, a job description, a pitch deck or notes in the rooms that use them. The file is read
+              once and never stored. Only a short summary is shared with the room.
             </Explainer>
             <Explainer title="PDF reports">
-              At the end of every room, download a PDF report made in your browser: scores, feedback, checklists and
-              quizzes. Reports contain the room&apos;s results only, never your uploaded documents.
+              At the end of every room, download a PDF report with the scores, feedback, checklists and quizzes. It
+              never includes your uploaded documents.
             </Explainer>
             <Explainer title="Voice and captions">
-              Talk instead of typing with the mic (your browser&apos;s speech service; in Chrome that&apos;s Google), and
-              have replies read aloud, each persona in their own voice, with the words highlighted as they&apos;re
-              spoken.
+              Talk instead of typing with the mic, and have replies read aloud, each friend in their own voice, with
+              the words highlighted as they&apos;re spoken.
             </Explainer>
             <Explainer title="Call mode">
-              Switch any room to a group video call (the Debate Arena calls it Stage mode): illustrated avatars that
-              blink, think, react and lip-sync as they talk, in a room-themed scene. Your camera self-view is optional,
-              shows only in your own tile and is never recorded or sent anywhere.
+              Switch any room to a group video call (the Debate Arena calls it Stage mode), with friends who react and
+              talk on screen. Your camera view is optional, only you see it, and it&apos;s never recorded.
             </Explainer>
           </div>
         </section>
 
-        <section aria-labelledby="stack-title" className="space-y-8">
-          <SectionHeading id="stack-title" eyebrow="Tech stack" title="What it's built with" />
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {[...TECH_STACK, { name: "Google Gemini", role: "The language models behind every agent and director" }].map((t) => (
-              <li key={t.name} className="rounded-2xl border border-line bg-surface p-4 shadow-soft">
-                <p className="font-display text-lg font-semibold">{t.name}</p>
-                <p className="mt-1 text-sm text-muted">{t.role}</p>
-              </li>
-            ))}
-          </ul>
+        <section aria-labelledby="safety-title" className="space-y-8">
+          <SectionHeading id="safety-title" eyebrow="Your safety" title="Honest, but always on your side" />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Explainer title="Looked after">
+              If you seem to be going through something serious, the jokes stop, everyone becomes gentle, and you&apos;re
+              shown a free helpline you can call.
+            </Explainer>
+            <Explainer title="Private by default">
+              You don&apos;t need an account. Without one, your chats stay in your browser. Read the{" "}
+              <a href="/privacy" className="text-primary-deep underline underline-offset-4">
+                privacy page
+              </a>{" "}
+              for the details.
+            </Explainer>
+          </div>
         </section>
 
         <section aria-labelledby="disclaimer-title" className="rounded-3xl border border-support/30 bg-support-soft p-6 sm:p-8">
